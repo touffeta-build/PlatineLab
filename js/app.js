@@ -93,6 +93,7 @@ const toastEl = document.getElementById("toast");
 const desktopToolbarSlot = document.getElementById("desktopToolbarSlot");
 const mobileToolsCard = document.getElementById("mobileToolsCard");
 const toolbarRoot = document.getElementById("toolbarRoot");
+const mobHeaderBackPcBtn = document.getElementById("mobHeaderBackPcBtn");
 const mobHeaderFlipBtn = document.getElementById("mobHeaderFlipBtn");
 const mobHeaderMenuBtn = document.getElementById("mobHeaderMenuBtn");
 
@@ -338,7 +339,12 @@ function commitHistory(label) {
   }
   history.index = history.stack.length - 1;
   syncHistoryButtons();
-  if (window.STEStorage) window.STEStorage.scheduleAutoSave();
+  if (window.STEStorage) {
+    if (typeof window.STEStorage.onContentEdited === "function") {
+      window.STEStorage.onContentEdited();
+    }
+    window.STEStorage.scheduleAutoSave();
+  }
 }
 
 function applySnapshot(snap) {
@@ -863,6 +869,7 @@ function armSpecForPlacement(spec, el) {
     armedLibEl = el;
   }
   renderAvailableSlots();
+  if (window.STESfx) window.STESfx.play("pick");
   showToast(`« ${spec.label} » prêt : touchez une case verte.`);
 }
 
@@ -1030,10 +1037,12 @@ slotsLayer.addEventListener("click", (e) => {
 function placeModuleAtSlot(spec, sockA, sockB, rot, extra = null) {
   if (extra && extra.pins) {
     if (!isFootprintFree(Object.values(extra.pins))) {
+      if (window.STESfx) window.STESfx.play("reject");
       showToast("Emplacement déjà occupé.");
       return;
     }
   } else if (isSlotOccupied(sockA, sockB)) {
+    if (window.STESfx) window.STESfx.play("reject");
     showToast("Emplacement déjà occupé.");
     return;
   }
@@ -1068,6 +1077,7 @@ function placeModuleAtSlot(spec, sockA, sockB, rot, extra = null) {
   renderPlacedModules();
   renderCables();
   renderInspector();
+  if (window.STESfx) window.STESfx.play("place");
   commitHistory(`poser ${spec.label}`);
 }
 
@@ -1324,12 +1334,18 @@ function createGhostElement(spec, rot) {
   return ghost;
 }
 
+function getSnapKey(snap) {
+  if (!snap) return "";
+  const list = snap.pins ? Object.values(snap.pins) : [snap.sockA, snap.sockB];
+  return list.slice().sort().join("|");
+}
+
 function startLibraryDrag(e, spec) {
   e.preventDefault();
   updateGeometryCache();
   const ghost = createGhostElement(spec, 0);
   ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-  dragState = { mode: "new", spec, rot: 0, ghost, snap: null, startX: e.clientX, startY: e.clientY, moved: false };
+  dragState = { mode: "new", spec, rot: 0, ghost, snap: null, lastSnapKey: "", startX: e.clientX, startY: e.clientY, moved: false };
 }
 
 function startExistingModuleDrag(e, mod) {
@@ -1339,7 +1355,7 @@ function startExistingModuleDrag(e, mod) {
   highlightEquipotentialBlock(null);
   const ghost = createGhostElement(mod.spec, mod.rot);
   ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%) rotate(${mod.rot}deg)`;
-  dragState = { mode: "move", mod, rot: mod.rot, ghost, snap: null, startX: e.clientX, startY: e.clientY, moved: false };
+  dragState = { mode: "move", mod, rot: mod.rot, ghost, snap: null, lastSnapKey: getSnapKey(mod), startX: e.clientX, startY: e.clientY, moved: false };
 }
 
 function clearSnapHighlights() {
@@ -1360,11 +1376,19 @@ window.addEventListener("pointermove", (e) => {
     _dragMoveRaf = 0;
     if (!dragState || !_lastDragPt) return;
     const { x, y } = _lastDragPt;
-    if (Math.hypot(x - dragState.startX, y - dragState.startY) > 6) dragState.moved = true;
+    if (!dragState.moved && Math.hypot(x - dragState.startX, y - dragState.startY) > 6) {
+      dragState.moved = true;
+      if (window.STESfx) window.STESfx.play("pick");
+    }
     clearSnapHighlights();
     const dragSpec = dragState.mode === "move" ? dragState.mod.spec : dragState.spec;
     const snap = findBestBridgeSlot(x, y, dragState.mode === "move" ? dragState.mod.id : null, dragSpec, dragState.rot);
     dragState.snap = snap;
+    const snapKey = getSnapKey(snap);
+    if (dragState.moved && snapKey && snapKey !== dragState.lastSnapKey) {
+      if (window.STESfx) window.STESfx.play("snap");
+    }
+    dragState.lastSnapKey = snapKey;
     const rotDeg = snap ? snap.rot : dragState.rot;
     dragState.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${isMultiPinSpec(dragSpec) ? 0 : rotDeg}deg)`;
     if (snap) {
@@ -1389,6 +1413,11 @@ window.addEventListener("pointerup", () => {
       : null;
     placeModuleAtSlot(dragState.spec, dragState.snap.sockA, dragState.snap.sockB, dragState.snap.rot, extra);
     renderAvailableSlots();
+  } else if (dragState.mode === "new" && dragState.moved && !dragState.snap && _lastDragPt && boardSurface) {
+    const r = boardSurface.getBoundingClientRect();
+    if (_lastDragPt.x >= r.left && _lastDragPt.x <= r.right && _lastDragPt.y >= r.top && _lastDragPt.y <= r.bottom) {
+      if (window.STESfx) window.STESfx.play("reject");
+    }
   } else if (dragState.mode === "move") {
     if (!dragState.moved) {
       state.selectedModuleId = dragState.mod.id;
@@ -1410,7 +1439,10 @@ window.addEventListener("pointerup", () => {
       renderPlacedModules();
       renderCables();
       renderInspector();
-      if (changed) commitHistory(`déplacer ${dragState.mod.spec.label}`);
+      if (changed) {
+        if (window.STESfx) window.STESfx.play("place");
+        commitHistory(`déplacer ${dragState.mod.spec.label}`);
+      }
     } else {
       removeModule(dragState.mod.id);
       showToast("Module retiré de la platine.");
@@ -1426,6 +1458,7 @@ function rotateModule(mod) {
     const nextRot = ((mod.rot || 0) + 90) % 360;
     const nextPins = buildFootprintPinsObject(mod.spec, br, bc, nextRot);
     if (!nextPins || !isFootprintFree(Object.values(nextPins), mod.id)) {
+      if (window.STESfx) window.STESfx.play("reject");
       showToast("Rotation bloquée : emplacement occupé.");
       return;
     }
@@ -1438,6 +1471,7 @@ function rotateModule(mod) {
     renderPlacedModules();
     renderCables();
     renderInspector();
+    if (window.STESfx) window.STESfx.play("rotate");
     commitHistory(`pivoter ${mod.spec.label}`);
     return;
   }
@@ -1466,6 +1500,7 @@ function rotateModule(mod) {
   renderPlacedModules();
   renderCables();
   renderInspector();
+  if (window.STESfx) window.STESfx.play("rotate");
   commitHistory(`pivoter ${mod.spec.label}`);
 }
 
@@ -1563,6 +1598,7 @@ function removeModule(id) {
   renderAvailableSlots();
   renderCables();
   renderInspector();
+  if (window.STESfx) window.STESfx.play("remove");
   commitHistory(`retirer ${target.spec.label}`);
 }
 
@@ -1603,7 +1639,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-/* Buzzer audio opt-in (coupé par défaut, Web Audio sans dépendance) */
+/* Buzzer audio opt-in (coupé par défaut, partage l'AudioContext unique) */
 const _buzzerAudio = { enabled: false, ctx: null, osc: null, gain: null, playing: false };
 
 function syncBuzzerAudio() {
@@ -1611,23 +1647,25 @@ function syncBuzzerAudio() {
   const shouldPlay = _buzzerAudio.enabled && !document.hidden && anyBuzzing;
   if (shouldPlay) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!_buzzerAudio.ctx) {
-        _buzzerAudio.ctx = new AC();
-        _buzzerAudio.osc = _buzzerAudio.ctx.createOscillator();
-        _buzzerAudio.gain = _buzzerAudio.ctx.createGain();
+      const sharedCtx = window.STESfx && typeof window.STESfx.getContext === "function"
+        ? window.STESfx.getContext()
+        : null;
+      if (!sharedCtx) return;
+      if (_buzzerAudio.ctx !== sharedCtx || !_buzzerAudio.osc || !_buzzerAudio.gain) {
+        _buzzerAudio.ctx = sharedCtx;
+        _buzzerAudio.osc = sharedCtx.createOscillator();
+        _buzzerAudio.gain = sharedCtx.createGain();
         _buzzerAudio.osc.type = "triangle";
         _buzzerAudio.osc.frequency.value = 1850;
         _buzzerAudio.gain.gain.value = 0;
         _buzzerAudio.osc.connect(_buzzerAudio.gain);
-        _buzzerAudio.gain.connect(_buzzerAudio.ctx.destination);
+        _buzzerAudio.gain.connect(sharedCtx.destination);
         _buzzerAudio.osc.start();
       }
-      if (_buzzerAudio.ctx.state === "suspended") _buzzerAudio.ctx.resume();
+      if (sharedCtx.state === "suspended") sharedCtx.resume().catch(() => {});
       const maxV = Math.max(...state.modules.filter(m => m.spec.type === "buzzer").map(m => Math.abs(m.lastV || 0)), 0);
       const targetGain = Math.min(0.055, 0.015 + (maxV / 9) * 0.04);
-      _buzzerAudio.gain.gain.setTargetAtTime(targetGain, _buzzerAudio.ctx.currentTime, 0.02);
+      _buzzerAudio.gain.gain.setTargetAtTime(targetGain, sharedCtx.currentTime, 0.02);
       _buzzerAudio.playing = true;
     } catch (_) {
       /* AudioContext bloqué ou indisponible */
@@ -1640,7 +1678,7 @@ function syncBuzzerAudio() {
   }
 }
 
-/* Bip de continuité multimètre opt-in (coupé par défaut, Web Audio sans dépendance) */
+/* Bip de continuité multimètre opt-in (coupé par défaut, partage l'AudioContext unique) */
 const _contAudio = { ctx: null, osc: null, gain: null, playing: false };
 
 function syncContinuityBeep() {
@@ -1651,21 +1689,23 @@ function syncContinuityBeep() {
     && !!state.dmm.continuityBeep;
   if (shouldPlay) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!_contAudio.ctx) {
-        _contAudio.ctx = new AC();
-        _contAudio.osc = _contAudio.ctx.createOscillator();
-        _contAudio.gain = _contAudio.ctx.createGain();
+      const sharedCtx = window.STESfx && typeof window.STESfx.getContext === "function"
+        ? window.STESfx.getContext()
+        : null;
+      if (!sharedCtx) return;
+      if (_contAudio.ctx !== sharedCtx || !_contAudio.osc || !_contAudio.gain) {
+        _contAudio.ctx = sharedCtx;
+        _contAudio.osc = sharedCtx.createOscillator();
+        _contAudio.gain = sharedCtx.createGain();
         _contAudio.osc.type = "sine";
         _contAudio.osc.frequency.value = 2400;
         _contAudio.gain.gain.value = 0;
         _contAudio.osc.connect(_contAudio.gain);
-        _contAudio.gain.connect(_contAudio.ctx.destination);
+        _contAudio.gain.connect(sharedCtx.destination);
         _contAudio.osc.start();
       }
-      if (_contAudio.ctx.state === "suspended") _contAudio.ctx.resume();
-      _contAudio.gain.gain.setTargetAtTime(0.04, _contAudio.ctx.currentTime, 0.01);
+      if (sharedCtx.state === "suspended") sharedCtx.resume().catch(() => {});
+      _contAudio.gain.gain.setTargetAtTime(0.04, sharedCtx.currentTime, 0.01);
       _contAudio.playing = true;
     } catch (_) {
       /* AudioContext bloqué ou indisponible */
@@ -2206,6 +2246,7 @@ function renderInspector() {
       markTopologyDirty();
       renderPlacedModules();
       renderInspector();
+      if (window.STESfx) window.STESfx.play("switch", mod.closed);
       commitHistory(mod.closed ? "fermer interrupteur" : "ouvrir interrupteur");
     };
   }
@@ -2348,6 +2389,7 @@ function handleCableEndpointClick(endpointId) {
       state.pendingCableStart = null;
       clearCableStartHighlight();
       renderCables();
+      if (window.STESfx) window.STESfx.play("cable");
       commitHistory("brancher cordon");
       return;
     }
@@ -2742,6 +2784,7 @@ function disconnectCableById(cableId) {
     if (state.highlightedCableId === cableId) state.highlightedCableId = null;
     markTopologyDirty();
     renderCables();
+    if (window.STESfx) window.STESfx.play("remove");
     commitHistory("débrancher cordon");
     showToast("Cordon débranché.");
   }
@@ -2845,6 +2888,7 @@ function tick(now = 0) {
 
       if (state.fuseBlownDirty) {
         state.fuseBlownDirty = false;
+        if (window.STESfx) window.STESfx.play("fuse");
         renderPlacedModules();
         renderInspector();
       }
@@ -3421,26 +3465,33 @@ if (mobZoomOutBtn) {
   });
 }
 
+function toggleViewMode() {
+  window.__STE_FORCED_VIEW = true;
+  const nextMobile = !window.__STE_IS_MOBILE;
+  window.__STE_IS_MOBILE = nextMobile;
+  document.documentElement.classList.toggle("ste-mobile", nextMobile);
+  const deskSheet = document.getElementById("desktopStylesheet");
+  const mobSheet = document.getElementById("mobileStylesheet");
+  if (deskSheet) deskSheet.media = nextMobile ? "not all" : "all";
+  if (mobSheet) mobSheet.media = nextMobile ? "all" : "not all";
+  syncToolbarSlot();
+  if (nextMobile) {
+    setMobileTab("board");
+    applyZoomState(true);
+  } else {
+    document.body.dataset.mobTab = "board";
+  }
+  if (viewModeBtn) viewModeBtn.textContent = nextMobile ? "Vue PC" : "Vue mobile";
+  if (mobHeaderBackPcBtn) mobHeaderBackPcBtn.hidden = !(window.__STE_FORCED_VIEW && nextMobile);
+  setTimeout(() => scheduleGeometrySync(true), 60);
+}
+
 if (viewModeBtn) {
   viewModeBtn.textContent = window.__STE_IS_MOBILE ? "Vue PC" : "Vue mobile";
-  viewModeBtn.addEventListener("click", () => {
-    window.__STE_FORCED_VIEW = true;
-    const nextMobile = !window.__STE_IS_MOBILE;
-    window.__STE_IS_MOBILE = nextMobile;
-    const deskSheet = document.getElementById("desktopStylesheet");
-    const mobSheet = document.getElementById("mobileStylesheet");
-    if (deskSheet) deskSheet.media = nextMobile ? "not all" : "all";
-    if (mobSheet) mobSheet.media = nextMobile ? "all" : "not all";
-    syncToolbarSlot();
-    if (nextMobile) {
-      setMobileTab("board");
-      applyZoomState(true);
-    } else {
-      document.body.dataset.mobTab = "board";
-    }
-    viewModeBtn.textContent = nextMobile ? "Vue PC" : "Vue mobile";
-    setTimeout(() => scheduleGeometrySync(true), 60);
-  });
+  viewModeBtn.addEventListener("click", toggleViewMode);
+}
+if (mobHeaderBackPcBtn) {
+  mobHeaderBackPcBtn.addEventListener("click", toggleViewMode);
 }
 
 /* Boot */
@@ -3454,15 +3505,19 @@ renderQuickModules();
 renderBoard();
 const hashRes = window.STEShare ? window.STEShare.tryLoadFromHash() : { found: false, ok: false };
 if (hashRes.found && hashRes.ok) {
+  if (window.STEStorage && typeof window.STEStorage.preparePendingRestore === "function") {
+    window.STEStorage.preparePendingRestore(false);
+  }
   showToast("Montage chargé depuis le lien partagé.");
 } else {
   if (hashRes.found && !hashRes.ok) {
     showToast(`Lien partagé invalide : ${hashRes.error}`);
   }
-  if (window.STEStorage && window.STEStorage.tryRestoreAuto()) {
-    if (!hashRes.found) showToast("Montage restauré automatiquement.");
-  } else {
-    loadPreset("divider", false);
+  state.boards.squares = { modules: [], cables: [] };
+  state.boards.cross = { modules: [], cables: [] };
+  loadPreset("empty", false);
+  if (window.STEStorage && typeof window.STEStorage.preparePendingRestore === "function") {
+    window.STEStorage.preparePendingRestore(true);
   }
 }
 syncPsuActiveVisibility();

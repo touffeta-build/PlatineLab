@@ -14,6 +14,8 @@
   let _autoTimer = 0;
   let _editingId = null;
   let _confirmDeleteId = null;
+  let _pendingRestore = null;
+  let _resumeBtnVisible = false;
 
   function safeGet(key) {
     try {
@@ -143,14 +145,77 @@
     };
   }
 
+  function hasAnyContent(data) {
+    if (!data || typeof data !== "object") return false;
+    if (Array.isArray(data.modules) && data.modules.length > 0) return true;
+    if (Array.isArray(data.cables) && data.cables.length > 0) return true;
+    if (data.boards && typeof data.boards === "object") {
+      const sq = data.boards.squares;
+      const cr = data.boards.cross;
+      if (sq && ((Array.isArray(sq.modules) && sq.modules.length > 0) || (Array.isArray(sq.cables) && sq.cables.length > 0))) return true;
+      if (cr && ((Array.isArray(cr.modules) && cr.modules.length > 0) || (Array.isArray(cr.cables) && cr.cables.length > 0))) return true;
+    }
+    return false;
+  }
+
+  function updateResumeButton() {
+    const btn = document.getElementById("resumeAutoBtn");
+    if (!btn) return;
+    btn.hidden = !(_pendingRestore && _resumeBtnVisible);
+  }
+
+  function archivePendingRestore() {
+    if (!_pendingRestore || !hasAnyContent(_pendingRestore.data)) {
+      _pendingRestore = null;
+      _resumeBtnVisible = false;
+      updateResumeButton();
+      return false;
+    }
+    const prev = _pendingRestore;
+    _pendingRestore = null;
+    _resumeBtnVisible = false;
+    updateResumeButton();
+
+    const list = loadSavedList();
+    const prevSig = JSON.stringify(prev.data);
+    const alreadyExists = list.some(it => JSON.stringify(it.data) === prevSig);
+    if (!alreadyExists) {
+      const stamp = formatDateShort(prev.savedAt);
+      const name = stamp ? `Dernier montage (${stamp})` : "Dernier montage";
+      const id = "A" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      list.unshift({
+        id,
+        name: name.slice(0, 60),
+        savedAt: prev.savedAt,
+        data: prev.data
+      });
+      writeSavedList(list);
+    }
+    if (typeof showToast === "function") {
+      showToast("Ancien montage conservé dans « Montages ».");
+    }
+    return true;
+  }
+
   function buildPersistableSnap() {
     const full = captureSnapshot();
     return sanitizeData(full);
   }
 
+  function onContentEdited() {
+    if (!_pendingRestore) return false;
+    const data = buildPersistableSnap();
+    if (!hasAnyContent(data)) return false;
+    return archivePendingRestore();
+  }
+
   function writeAutoSave() {
     const data = buildPersistableSnap();
     if (!data) return;
+    if (_pendingRestore) {
+      if (!hasAnyContent(data)) return;
+      archivePendingRestore();
+    }
     safeSet(AUTO_KEY, JSON.stringify({
       version: SCHEMA_VERSION,
       savedAt: Date.now(),
@@ -166,16 +231,26 @@
     }, 220);
   }
 
-  function readAutoSave() {
+  function readAutoSaveEntry() {
     const raw = safeGet(AUTO_KEY);
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw);
       if (!parsed || (parsed.version !== 1 && parsed.version !== SCHEMA_VERSION)) return null;
-      return sanitizeData(parsed.data);
+      const data = sanitizeData(parsed.data);
+      if (!data) return null;
+      return {
+        savedAt: Number.isFinite(parsed.savedAt) ? parsed.savedAt : Date.now(),
+        data
+      };
     } catch (_err) {
       return null;
     }
+  }
+
+  function readAutoSave() {
+    const entry = readAutoSaveEntry();
+    return entry ? entry.data : null;
   }
 
   function loadSavedList() {
@@ -478,6 +553,32 @@
     renderSavedList();
   }
 
+  function preparePendingRestore(showButton = true) {
+    const entry = readAutoSaveEntry();
+    if (entry && hasAnyContent(entry.data)) {
+      _pendingRestore = entry;
+      _resumeBtnVisible = showButton !== false;
+    } else {
+      _pendingRestore = null;
+      _resumeBtnVisible = false;
+    }
+    updateResumeButton();
+    return !!_pendingRestore;
+  }
+
+  function resumePendingAuto() {
+    if (!_pendingRestore) return false;
+    const entry = _pendingRestore;
+    _pendingRestore = null;
+    _resumeBtnVisible = false;
+    updateResumeButton();
+    applySnapshot(entry.data);
+    commitHistory("reprendre dernier montage");
+    writeAutoSave();
+    if (typeof showToast === "function") showToast("Dernier montage repris.");
+    return true;
+  }
+
   function tryRestoreAuto() {
     const auto = readAutoSave();
     if (!auto) return false;
@@ -491,10 +592,13 @@
     const modal = document.getElementById("saveModal");
     const saveNewBtn = document.getElementById("saveNewBtn");
     const nameInput = document.getElementById("saveNameInput");
+    const resumeBtn = document.getElementById("resumeAutoBtn");
 
     if (openBtn) openBtn.addEventListener("click", openModal);
     if (closeBtn) closeBtn.addEventListener("click", closeModal);
     if (saveNewBtn) saveNewBtn.addEventListener("click", saveCurrentNamed);
+    if (resumeBtn) resumeBtn.addEventListener("click", resumePendingAuto);
+    updateResumeButton();
     if (nameInput) {
       nameInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
@@ -530,6 +634,10 @@
 
   window.STEStorage = {
     SCHEMA_VERSION,
+    hasAnyContent,
+    preparePendingRestore,
+    resumePendingAuto,
+    onContentEdited,
     scheduleAutoSave,
     writeAutoSave,
     tryRestoreAuto,

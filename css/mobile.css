@@ -34,6 +34,16 @@ header {
   font-size: 13.5px;
 }
 
+.header-mobile-actions .btn[hidden] {
+  display: none;
+}
+
+#mobHeaderBackPcBtn {
+  background: var(--cobalt);
+  color: #FFFEFB;
+  white-space: nowrap;
+}
+
 /* On mobile, desktop toolbar lives inside the "Outils" tab panel */
 #desktopToolbarSlot {
   display: none !important;
@@ -527,10 +537,16 @@ input[type="range"]::-moz-range-thumb {
   gap: 8px;
 }
 
-#diagFocusBtn {
+#diagFocusBtn,
+#resumeAutoBtn {
   min-height: 44px;
   padding: 6px 12px;
   font-size: 14px;
+}
+
+#resumeAutoBtn {
+  white-space: normal;
+  text-align: center;
 }
 
 .labs-tabs {
@@ -653,6 +669,8 @@ input[type="range"]::-moz-range-thumb {
 .lib-mode-btn,
 .lib-group-toggle,
 #guideOpenBtn,
+#sfxToggleBtn,
+#themeToggleBtn,
 #guideSkipBtn,
 #guidePrevBtn,
 #guideNextBtn {

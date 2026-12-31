@@ -1974,12 +1974,14 @@ input[type="range"]::-moz-range-thumb {
   min-width: 0;
 }
 
-#diagFocusBtn {
+#diagFocusBtn,
+#resumeAutoBtn {
   flex-shrink: 0;
   white-space: nowrap;
 }
 
-#diagFocusBtn[hidden] {
+#diagFocusBtn[hidden],
+#resumeAutoBtn[hidden] {
   display: none;
 }
 
@@ -3113,3 +3115,338 @@ input:focus-visible,
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Mode sombre « Cahier de nuit » (html[data-theme="dark"])
+   ========================================================================== */
+html[data-theme="dark"] {
+  --paper: #16181F;
+  --sheet: #1F222C;
+  --ink: #EDEAE0;
+  --ink-muted: #B6B3A8;
+  --pencil: #9CA3B8;
+  --grid-line: #2B303D;
+  --cobalt: #5B8CFF;
+  --cobalt-dark: #3B6CE6;
+  --cobalt-soft: rgba(91, 140, 255, 0.22);
+  --amber: #F5A524;
+  --amber-soft: rgba(245, 165, 36, 0.22);
+  --amber-bg: rgba(245, 165, 36, 0.16);
+  --cyan: #4CD7F6;
+  --cyan-soft: rgba(76, 215, 246, 0.18);
+  --alert: #FF6B6F;
+  --alert-bg: rgba(255, 107, 111, 0.18);
+  --ok: #34D399;
+  --ok-bg: rgba(52, 211, 153, 0.16);
+  --board: #343844;
+  --board-cell: #2B2F3A;
+  --lcd-real: #1E3A24;
+  --lcd-real-ink: #A7F3B5;
+  --lcd-ideal: #172B45;
+  --lcd-ideal-ink: #93C5FD;
+  --shadow-card: 3px 4px 0 #000000;
+  --shadow-btn: 2px 3px 0 #000000;
+  --shadow-btn-press: 1px 1px 0 #000000;
+  color-scheme: dark;
+}
+
+/* Papier chiffonné et gribouillages discrets en mode nuit */
+html[data-theme="dark"] .paper-grain-layer {
+  mix-blend-mode: soft-light;
+  opacity: 0.1;
+}
+
+html[data-theme="dark"] .doodles-layer {
+  opacity: 0.15;
+  color: #9CA3B8;
+}
+
+/* Boutons et champs */
+html[data-theme="dark"] .btn:hover,
+html[data-theme="dark"] .mini-btn:hover,
+html[data-theme="dark"] select.select-input:hover {
+  background: #2A2E3B;
+}
+
+html[data-theme="dark"] .btn.active,
+html[data-theme="dark"] .mini-btn.active {
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .btn-danger:hover,
+html[data-theme="dark"] .mini-btn.btn-danger:hover {
+  background: #FF6B6F;
+  color: #16181F;
+}
+
+html[data-theme="dark"] .save-text-input,
+html[data-theme="dark"] .library-search input,
+html[data-theme="dark"] select.select-input option {
+  background: #16181F;
+  color: #EDEAE0;
+  border-color: #EDEAE0;
+}
+
+/* Bibliothèque : vignettes de symboles claires pour symboles noirs nets */
+html[data-theme="dark"] .lib-item:hover {
+  background: #2A2E3B;
+}
+
+html[data-theme="dark"] .lib-symbol-box,
+html[data-theme="dark"] .insp-symbol-box {
+  background: #F1EFE8;
+  border: 1.5px solid #000000;
+  border-radius: 6px;
+}
+
+/* Platine gris ardoise #343844 */
+html[data-theme="dark"] .leybold-chassis {
+  background: #343844;
+  border-color: #EDEAE0;
+  box-shadow: 4px 5px 0 #000000;
+}
+
+html[data-theme="dark"] .board-header-label,
+html[data-theme="dark"] .board-footer-label {
+  color: #D2CFC5;
+}
+
+html[data-theme="dark"] .node-block {
+  background: #2B2F3A;
+  border-color: #6B7280;
+}
+
+html[data-theme="dark"] .node-svg {
+  opacity: 0.65;
+}
+
+html[data-theme="dark"] .node-svg line {
+  stroke: #9CA3B8;
+}
+
+html[data-theme="dark"] .socket {
+  background: #4B5162;
+  border-color: #EDEAE0;
+}
+
+html[data-theme="dark"] .socket:hover {
+  background: var(--cobalt);
+}
+
+/* Boîtiers STE #F1EFE8 avec symboles noirs nets */
+html[data-theme="dark"] .ste-body {
+  background: #F1EFE8;
+  border-color: #000000;
+  box-shadow: 2px 3px 0 #000000;
+  color: #1B1B1F;
+}
+
+html[data-theme="dark"] .ste-body.jumper {
+  background: #E6E3DA;
+}
+
+html[data-theme="dark"] .ste-jumper-bar {
+  background: #1B1B1F;
+}
+
+html[data-theme="dark"] .ste-plate-text {
+  color: #1B1B1F;
+}
+
+html[data-theme="dark"] .ste-plate-sub {
+  color: #4B4D55;
+}
+
+html[data-theme="dark"] .ste-plate-sub.state-active {
+  color: #B45309;
+}
+
+html[data-theme="dark"] .ste-plate-sub.blown {
+  color: #B91C1C;
+}
+
+html[data-theme="dark"] .ste-module.selected .ste-body {
+  border: 3px solid #5B8CFF;
+  box-shadow: 3px 4px 0 #000000;
+}
+
+html[data-theme="dark"] .ste-module.is-active .ste-body {
+  background: #FFF4C2;
+  border-color: #F5A524;
+}
+
+html[data-theme="dark"] .ste-module.selected.is-active .ste-body {
+  border: 3px solid #5B8CFF;
+  background: #FFF4C2;
+}
+
+html[data-theme="dark"] .ste-module.overloaded .ste-body {
+  background: #FDE2E4;
+  border-color: #FF6B6F;
+  box-shadow: 2px 3px 0 #000000;
+}
+
+html[data-theme="dark"] .mp-pin-tag {
+  background: #F1EFE8;
+  color: #1B1B1F;
+  border-color: #1B1B1F;
+}
+
+/* Cordons noirs avec liseré clair très lisible sur la platine sombre et le papier nuit */
+html[data-theme="dark"] .wire-group path:first-child {
+  stroke: #EDEAE0;
+}
+
+html[data-theme="dark"] .wire-group path.wire-main[stroke="#1B1B1F"] {
+  stroke: #111318;
+}
+
+html[data-theme="dark"] .plug-node circle {
+  stroke: #EDEAE0;
+}
+
+html[data-theme="dark"] .plug-node circle[fill="#1B1B1F"] {
+  fill: #111318;
+  stroke: #EDEAE0;
+  stroke-width: 1.9;
+}
+
+/* Badges de topologie, diagnostic, alertes et statuts */
+html[data-theme="dark"] .topo-series {
+  color: #93C5FD;
+  background: rgba(91, 140, 255, 0.2);
+  border-color: var(--cobalt);
+}
+
+html[data-theme="dark"] .topo-parallel {
+  color: #67E8F9;
+  background: rgba(76, 215, 246, 0.16);
+  border-color: var(--cyan);
+}
+
+html[data-theme="dark"] .topo-mixed {
+  color: #FCD34D;
+  background: rgba(245, 165, 36, 0.18);
+  border-color: var(--amber);
+}
+
+html[data-theme="dark"] .topo-open {
+  color: var(--ink-muted);
+  background: rgba(31, 34, 44, 0.9);
+  border-color: var(--grid-line);
+}
+
+html[data-theme="dark"] .diag-banner.is-ok {
+  color: #86EFAC;
+}
+
+html[data-theme="dark"] .diag-banner.is-warn {
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .diag-banner.is-error,
+html[data-theme="dark"] .dmm-warn,
+html[data-theme="dark"] .save-feedback.is-err {
+  color: #FCA5A5;
+}
+
+html[data-theme="dark"] .save-feedback.is-ok,
+html[data-theme="dark"] .labs-conclusion.is-done {
+  color: #86EFAC;
+}
+
+html[data-theme="dark"] .labs-hint-box {
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .scope-trig-badge.is-trig {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: var(--ok);
+  color: #86EFAC;
+}
+
+/* Schéma électrique et graphique U(I) sur papier clair #F1EFE8 pour préserver les symboles IEC noirs */
+html[data-theme="dark"] .schematic-svg {
+  background: #F1EFE8;
+  color: #1B1B1F;
+  border: 2px solid #000000;
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] .measures-chart-wrap {
+  background: #F1EFE8;
+  color: #1B1B1F;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+/* Fenêtres modales, TP et guide */
+html[data-theme="dark"] .sketch-modal-backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] .sketch-modal,
+html[data-theme="dark"] .labs-card,
+html[data-theme="dark"] .measures-card,
+html[data-theme="dark"] .guide-card {
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 4px 5px 0 #000000;
+}
+
+html[data-theme="dark"] .saved-item,
+html[data-theme="dark"] .labs-step,
+html[data-theme="dark"] .labs-mat-chip {
+  background: #16181F;
+  color: var(--ink);
+  border-color: var(--grid-line);
+}
+
+html[data-theme="dark"] .labs-step.is-done {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: var(--ok);
+}
+
+html[data-theme="dark"] .toast {
+  background: #EDEAE0;
+  color: #16181F;
+  border-color: #000000;
+  box-shadow: 3px 4px 0 #000000;
+}
+
+html[data-theme="dark"] .node-tooltip {
+  background: #EDEAE0;
+  color: #16181F;
+  border-color: #000000;
+}
+
+/* Le compte rendu reste toujours clair (aperçu ET impression) */
+html[data-theme="dark"] .report-sheet {
+  background: #FFFFFF;
+  color: #1B1B1F;
+  border-color: #000000;
+}
+
+/* L'impression reste TOUJOURS claire quel que soit le thème */
+@media print {
+  html[data-theme="dark"] {
+    --paper: #FFFFFF;
+    --sheet: #FFFFFF;
+    --ink: #1B1B1F;
+    --ink-muted: #55565E;
+    --grid-line: #D9DDE6;
+    --cobalt: #2563EB;
+    --amber: #B45309;
+    --cyan: #0E7490;
+    --alert: #E5484D;
+    color-scheme: light;
+  }
+
+  .paper-grain-layer,
+  .doodles-layer {
+    display: none !important;
+  }
+}
+

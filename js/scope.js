@@ -18,6 +18,7 @@
   let _gridW = 0;
   let _gridH = 0;
   let _gridMode = "";
+  let _gridTheme = "";
   let _lastHoldSlice = null; // dernier tracé déclenché (mode Normal)
   let _activeDrag = null;    // "t1" | "t2" | "u1" | "u2"
   let _dom = {};
@@ -31,24 +32,60 @@
     return String(val.toFixed(dec)).replace(".", ",");
   }
 
+  function getScopePalette() {
+    const dark = typeof document !== "undefined"
+      && document.documentElement
+      && document.documentElement.getAttribute("data-theme") === "dark";
+    if (dark) {
+      return {
+        theme: "dark",
+        bg: "#16181F",
+        grid: "#2B303D",
+        axis: "#EDEAE0",
+        ch1: "#F5A524",
+        ch2: "#4CD7F6",
+        xy: "#C084FC",
+        trig: "#5B8CFF",
+        trigLine: "rgba(91, 140, 255, 0.65)",
+        curT: "#C084FC",
+        curU: "#FF6B6F"
+      };
+    }
+    return {
+      theme: "light",
+      bg: "#FFFEFB",
+      grid: "#D9DDE6",
+      axis: "#1B1B1F",
+      ch1: "#B45309",
+      ch2: "#0E7490",
+      xy: "#7C3AED",
+      trig: "#2563EB",
+      trigLine: "rgba(37, 99, 235, 0.55)",
+      curT: "#7C3AED",
+      curU: "#DC2626"
+    };
+  }
+
   function ensureGrid(w, h, mode) {
+    const pal = getScopePalette();
     if (!_gridCanvas && typeof document !== "undefined" && document.createElement) {
       _gridCanvas = document.createElement("canvas");
     }
     if (!_gridCanvas) return null;
-    if (_gridW === w && _gridH === h && _gridMode === mode) return _gridCanvas;
+    if (_gridW === w && _gridH === h && _gridMode === mode && _gridTheme === pal.theme) return _gridCanvas;
     _gridW = w;
     _gridH = h;
     _gridMode = mode;
+    _gridTheme = pal.theme;
     _gridCanvas.width = w;
     _gridCanvas.height = h;
     const ctx = _gridCanvas.getContext("2d");
     if (!ctx) return null;
 
-    ctx.fillStyle = "#FFFEFB";
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = "#D9DDE6";
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     for (let i = 1; i < DIVS_X; i++) {
@@ -63,7 +100,7 @@
     }
     ctx.stroke();
 
-    ctx.strokeStyle = "#1B1B1F";
+    ctx.strokeStyle = pal.axis;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, Math.round(h / 2) + 0.5);
@@ -75,10 +112,10 @@
     ctx.stroke();
 
     if (mode === "xy") {
-      ctx.fillStyle = "#B45309";
+      ctx.fillStyle = pal.ch1;
       ctx.font = "bold 12px monospace";
       ctx.fillText("CH1 (X)", w - 58, Math.round(h / 2) - 8);
-      ctx.fillStyle = "#0E7490";
+      ctx.fillStyle = pal.ch2;
       ctx.fillText("CH2 (Y)", Math.round(w / 2) + 8, 16);
     }
     return _gridCanvas;
@@ -278,11 +315,12 @@
     const pxPerVolt = (h / 5.4) / Math.max(0.1, scope.gainVDiv);
     const parts = [];
 
+    const pal = getScopePalette();
     if (showT) {
       const x1 = cur.t1 * w;
       const x2 = cur.t2 * w;
       ctx.save();
-      ctx.strokeStyle = "#7C3AED";
+      ctx.strokeStyle = pal.curT;
       ctx.lineWidth = 1.8;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -290,7 +328,7 @@
       ctx.moveTo(x2, 0); ctx.lineTo(x2, h);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#7C3AED";
+      ctx.fillStyle = pal.curT;
       ctx.font = "bold 11px monospace";
       ctx.fillText("t1", Math.min(w - 18, Math.max(2, x1 + 4)), 14);
       ctx.fillText("t2", Math.min(w - 18, Math.max(2, x2 + 4)), 14);
@@ -307,7 +345,7 @@
       const y1 = cur.u1 * h;
       const y2 = cur.u2 * h;
       ctx.save();
-      ctx.strokeStyle = "#DC2626";
+      ctx.strokeStyle = pal.curU;
       ctx.lineWidth = 1.8;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -315,7 +353,7 @@
       ctx.moveTo(0, y2); ctx.lineTo(w, y2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#DC2626";
+      ctx.fillStyle = pal.curU;
       ctx.font = "bold 11px monospace";
       ctx.fillText("U1", 6, Math.max(12, Math.min(h - 4, y1 - 4)));
       ctx.fillText("U2", 6, Math.max(12, Math.min(h - 4, y2 - 4)));
@@ -360,12 +398,13 @@
     const m2 = computeMetrics(full2, fullT);
     updateMeasureUi(m1, m2);
 
+    const pal = getScopePalette();
     const slice = extractWindowSlice(scope, windowSec);
 
     if (mode === "xy") {
       if (slice && slice.ch1.length >= 2) {
         const pxPerVoltX = (w / 9.0) / Math.max(0.1, scope.gainVDiv);
-        ctx.strokeStyle = "#7C3AED";
+        ctx.strokeStyle = pal.xy;
         ctx.lineWidth = 2.6;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
@@ -385,14 +424,14 @@
         const yTrig = h / 2 - (scope.trig.level || 0) * pxPerVolt;
         if (yTrig >= 2 && yTrig <= h - 2) {
           ctx.save();
-          ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+          ctx.strokeStyle = pal.trigLine;
           ctx.lineWidth = 1.2;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.moveTo(0, yTrig); ctx.lineTo(w, yTrig);
           ctx.stroke();
           ctx.restore();
-          ctx.fillStyle = "#2563EB";
+          ctx.fillStyle = pal.trig;
           ctx.beginPath();
           ctx.moveTo(0, yTrig - 4);
           ctx.lineTo(7, yTrig);
@@ -419,8 +458,8 @@
           }
           ctx.stroke();
         };
-        plot(slice.ch1, "#B45309");
-        plot(slice.ch2, "#0E7490");
+        plot(slice.ch1, pal.ch1);
+        plot(slice.ch2, pal.ch2);
       }
 
       drawCursors(ctx, w, h, scope, windowSec);
@@ -624,11 +663,17 @@
     syncControlsFromState();
   }
 
+  function invalidateTheme() {
+    _gridTheme = "";
+    draw();
+  }
+
   window.STEScope = {
     DIVS_X,
     DIVS_Y,
     init,
     draw,
+    invalidateTheme,
     resetHold,
     syncControlsFromState,
     computeMetrics,

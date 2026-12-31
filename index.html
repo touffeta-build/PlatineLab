@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
   <meta name="theme-color" content="#F8F6F0">
+  <meta name="color-scheme" content="light dark">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="PlatineLab, simulateur d’électronique en ligne">
@@ -21,11 +22,22 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"PlatineLab","alternateName":"STE-Lab","url":"https://platinelab.onrender.com/","description":"Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.","inLanguage":"fr","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <link rel="stylesheet" href="css/fonts.css?v=29" />
-  <link rel="stylesheet" href="css/base.css?v=29" />
-  <link rel="stylesheet" href="css/desktop.css?v=29" media="(min-width: 821px)" id="desktopStylesheet" />
-  <link rel="stylesheet" href="css/mobile.css?v=29" media="(max-width: 820px)" id="mobileStylesheet" />
+  <link rel="stylesheet" href="css/fonts.css?v=33" />
+  <link rel="stylesheet" href="css/base.css?v=33" />
+  <link rel="stylesheet" href="css/desktop.css?v=33" media="(min-width: 821px)" id="desktopStylesheet" />
+  <link rel="stylesheet" href="css/mobile.css?v=33" media="(max-width: 820px)" id="mobileStylesheet" />
   <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ste-lab:theme:v1");
+        var isDark = saved === "dark" || (saved !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (isDark) {
+          document.documentElement.setAttribute("data-theme", "dark");
+          var mt = document.querySelector('meta[name="theme-color"]');
+          if (mt) mt.setAttribute("content", "#16181F");
+        }
+      } catch (_err) {}
+    })();
     window.__STE_IS_MOBILE = window.matchMedia("(max-width: 820px)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     if (window.__STE_IS_MOBILE) document.documentElement.classList.add("ste-mobile");
   </script>
@@ -92,6 +104,7 @@
 
   <!-- Actions rapides en-tête mobile (Face A / Menu) -->
   <div class="header-mobile-actions">
+    <button id="mobHeaderBackPcBtn" class="btn" type="button" title="Revenir en vue PC" hidden>← Vue PC</button>
     <button id="mobHeaderFlipBtn" class="btn" type="button" title="Retourner la platine">Face A</button>
     <button id="mobHeaderMenuBtn" class="btn" type="button" title="Ouvrir les outils">Menu</button>
   </div>
@@ -154,6 +167,8 @@
 
       <div class="tool-group">
         <button id="guideOpenBtn" class="btn" type="button" title="Revoir le guide de démarrage en 3 étapes">Guide</button>
+        <button id="sfxToggleBtn" class="btn active" type="button" aria-pressed="true" title="Couper les petits sons d’interface">Sons ON</button>
+        <button id="themeToggleBtn" class="btn" type="button" aria-pressed="false" aria-label="Passer en mode sombre" title="Passer au mode sombre « cahier de nuit »">Nuit</button>
         <button id="savedBtn" class="btn" type="button" title="Sauvegarder, importer, exporter ou partager un montage">Montages</button>
         <button id="viewModeBtn" class="btn" type="button" title="Basculer vue PC / Mobile">Vue mobile</button>
         <button id="clearBoardBtn" class="btn btn-danger" type="button" title="Tout effacer">Vider</button>
@@ -224,6 +239,7 @@
 
     <div id="diagBanner" class="diag-banner is-idle" role="status" aria-live="polite">
       <span id="diagText" class="diag-text">Platine vide — posez des composants et reliez-les à l’alimentation.</span>
+      <button id="resumeAutoBtn" class="mini-btn" type="button" hidden>Reprendre mon dernier montage</button>
       <button id="diagFocusBtn" class="mini-btn" type="button" hidden>Voir</button>
     </div>
 
@@ -700,19 +716,21 @@
 
 <div id="nodeTooltip" class="node-tooltip"></div>
 <div id="toast" class="toast"></div>
-<script defer src="js/catalog.js?v=29"></script>
-<script defer src="js/solver.js?v=29"></script>
-<script defer src="js/schematic.js?v=29"></script>
-<script defer src="js/storage.js?v=29"></script>
-<script defer src="js/share.js?v=29"></script>
-<script defer src="js/diagnostics.js?v=29"></script>
-<script defer src="js/labs-data.js?v=29"></script>
-<script defer src="js/labs.js?v=29"></script>
-<script defer src="js/measures.js?v=29"></script>
-<script defer src="js/report.js?v=29"></script>
-<script defer src="js/scope.js?v=29"></script>
-<script defer src="js/guide.js?v=29"></script>
-<script defer src="js/app.js?v=29"></script>
+<script defer src="js/catalog.js?v=33"></script>
+<script defer src="js/theme.js?v=33"></script>
+<script defer src="js/sfx.js?v=33"></script>
+<script defer src="js/solver.js?v=33"></script>
+<script defer src="js/schematic.js?v=33"></script>
+<script defer src="js/storage.js?v=33"></script>
+<script defer src="js/share.js?v=33"></script>
+<script defer src="js/diagnostics.js?v=33"></script>
+<script defer src="js/labs-data.js?v=33"></script>
+<script defer src="js/labs.js?v=33"></script>
+<script defer src="js/measures.js?v=33"></script>
+<script defer src="js/report.js?v=33"></script>
+<script defer src="js/scope.js?v=33"></script>
+<script defer src="js/guide.js?v=33"></script>
+<script defer src="js/app.js?v=33"></script>
 <script>
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
     window.addEventListener("load", function () {
