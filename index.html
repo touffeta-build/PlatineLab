@@ -22,10 +22,10 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"PlatineLab","alternateName":"STE-Lab","url":"https://platinelab.onrender.com/","description":"Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.","inLanguage":"fr","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <link rel="stylesheet" href="css/fonts.css?v=33" />
-  <link rel="stylesheet" href="css/base.css?v=33" />
-  <link rel="stylesheet" href="css/desktop.css?v=33" media="(min-width: 821px)" id="desktopStylesheet" />
-  <link rel="stylesheet" href="css/mobile.css?v=33" media="(max-width: 820px)" id="mobileStylesheet" />
+  <link rel="stylesheet" href="css/fonts.css?v=37" />
+  <link rel="stylesheet" href="css/base.css?v=37" />
+  <link rel="stylesheet" href="css/desktop.css?v=37" media="(min-width: 821px)" id="desktopStylesheet" />
+  <link rel="stylesheet" href="css/mobile.css?v=37" media="(max-width: 820px)" id="mobileStylesheet" />
   <script>
     (function () {
       try {
@@ -41,21 +41,365 @@
     window.__STE_IS_MOBILE = window.matchMedia("(max-width: 820px)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     if (window.__STE_IS_MOBILE) document.documentElement.classList.add("ste-mobile");
   </script>
+  <style id="appLoaderStyle">
+    #appLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: #F8F6F0;
+      background-image:
+        linear-gradient(to right, rgba(95, 96, 104, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(95, 96, 104, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #1B1B1F;
+      font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive, sans-serif;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    html[data-theme="dark"] #appLoader {
+      background-color: #16181F;
+      background-image:
+        linear-gradient(to right, rgba(237, 234, 224, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(237, 234, 224, 0.06) 1px, transparent 1px);
+      color: #EDEAE0;
+    }
+    #appLoader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .ste-loader-card {
+      width: min(320px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 24px 24px;
+      background: #FFFEFB;
+      border: 2.5px solid #1B1B1F;
+      border-radius: 16px 22px 18px 24px / 22px 16px 24px 18px;
+      box-shadow: 5px 5px 0 #1B1B1F;
+      text-align: center;
+    }
+    html[data-theme="dark"] .ste-loader-card {
+      background: #1F222C;
+      border-color: #EDEAE0;
+      box-shadow: 5px 5px 0 #000000;
+    }
+    .ste-loader-logo-wrap {
+      width: 84px;
+      height: 84px;
+      padding: 6px;
+      background: #F8F6F0;
+      border: 2.5px solid #1B1B1F;
+      border-radius: 20px 16px 22px 18px / 18px 22px 16px 20px;
+      box-shadow: 3px 3px 0 #1B1B1F;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(-1.5deg);
+    }
+    html[data-theme="dark"] .ste-loader-logo-wrap {
+      border-color: #EDEAE0;
+      box-shadow: 3px 3px 0 #000000;
+    }
+    .ste-loader-logo {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 12px;
+    }
+    .ste-loader-title {
+      margin: 0;
+      font-family: "Gochi Hand", "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive, sans-serif;
+      font-size: 32px;
+      line-height: 1.05;
+      letter-spacing: 0.4px;
+      color: #1B1B1F;
+    }
+    html[data-theme="dark"] .ste-loader-title {
+      color: #EDEAE0;
+    }
+    .ste-loader-bar-wrap {
+      position: relative;
+      width: 100%;
+      height: 24px;
+      padding: 3px;
+      box-sizing: border-box;
+      background: #F8F6F0;
+      border: 2.5px solid #1B1B1F;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      box-shadow: 2px 2px 0 #1B1B1F;
+      overflow: hidden;
+    }
+    html[data-theme="dark"] .ste-loader-bar-wrap {
+      background: #16181F;
+      border-color: #EDEAE0;
+      box-shadow: 2px 2px 0 #000000;
+    }
+    .ste-loader-bar-fill {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 220px 10px 200px 10px / 10px 200px 10px 220px;
+      background-image: repeating-linear-gradient(
+        -52deg,
+        #2563EB 0px,
+        #2563EB 5px,
+        rgba(37, 99, 235, 0.22) 5px,
+        rgba(37, 99, 235, 0.22) 9px
+      );
+      background-size: 16px 16px;
+      border-right: 2px solid #1B1B1F;
+      clip-path: inset(0 calc(100% - var(--loader-p, 12%)) 0 0 round 6px);
+      transition: clip-path 0.2s ease-out;
+    }
+    html[data-theme="dark"] .ste-loader-bar-fill {
+      background-image: repeating-linear-gradient(
+        -52deg,
+        #5B8CFF 0px,
+        #5B8CFF 5px,
+        rgba(91, 140, 255, 0.24) 5px,
+        rgba(91, 140, 255, 0.24) 9px
+      );
+      border-right-color: #EDEAE0;
+    }
+    .ste-loader-bar-outline {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .ste-loader-bar-outline path {
+      fill: none;
+      stroke: rgba(27, 27, 31, 0.22);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+    }
+    html[data-theme="dark"] .ste-loader-bar-outline path {
+      stroke: rgba(237, 234, 224, 0.22);
+    }
+    .ste-loader-status {
+      font-size: 14px;
+      line-height: 1.2;
+      color: #5F6068;
+      min-height: 17px;
+    }
+    html[data-theme="dark"] .ste-loader-status {
+      color: #B4B8C6;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #appLoader {
+        transition: none;
+      }
+      .ste-loader-bar-fill {
+        transition: none;
+      }
+      .ste-loader-logo-wrap {
+        transform: none;
+      }
+    }
+  </style>
 </head>
 <body data-mob-tab="board" data-ui-mode="beginner">
 
-<!-- Fond papier chiffonné SVG (feTurbulence + feDiffuseLighting, multiply, 0.3) -->
-<svg class="paper-grain-layer" aria-hidden="true" width="100%" height="100%" preserveAspectRatio="none">
-  <defs>
-    <filter id="paperNoise" x="0%" y="0%" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.032 0.045" numOctaves="4" seed="7" result="noise" />
-      <feDiffuseLighting in="noise" lighting-color="#FFFDF8" surfaceScale="1.6" result="light">
-        <feDistantLight azimuth="45" elevation="58" />
-      </feDiffuseLighting>
-    </filter>
-  </defs>
-  <rect width="100%" height="100%" filter="url(#paperNoise)" />
-</svg>
+<div id="appLoader" role="status" aria-live="polite" aria-label="Chargement de PlatineLab">
+  <div class="ste-loader-card">
+    <div class="ste-loader-logo-wrap">
+      <img class="ste-loader-logo" src="logo.svg" alt="Logo PlatineLab" width="72" height="72" decoding="sync" />
+    </div>
+    <div class="ste-loader-title">PlatineLab</div>
+    <div class="ste-loader-bar-wrap" role="progressbar" aria-label="Progression du démarrage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12" id="appLoaderProgress">
+      <div class="ste-loader-bar-fill" id="appLoaderFill"></div>
+      <svg class="ste-loader-bar-outline" viewBox="0 0 260 24" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M4 4 Q130 2 256 5 Q258 12 255 20 Q130 22 5 19 Q2 12 4 4 Z" />
+      </svg>
+    </div>
+    <div class="ste-loader-status" id="appLoaderStatus">Préparation de la platine…</div>
+  </div>
+</div>
+<script>
+  (function () {
+    var MIN_VISIBLE_MS = 1000;
+    var MAX_SAFETY_MS = 6000;
+    var FADE_MS = 300;
+    var nowFn = function () {
+      return (window.performance && typeof window.performance.now === "function") ? window.performance.now() : Date.now();
+    };
+    var startedAt = nowFn();
+    var loaderEl = document.getElementById("appLoader");
+    var barWrap = document.getElementById("appLoaderProgress");
+    var barFill = document.getElementById("appLoaderFill");
+    var statusEl = document.getElementById("appLoaderStatus");
+    var reducedMotion = false;
+    try {
+      reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (_err) {}
+
+    var state = {
+      scriptsDone: false,
+      fontsDone: false,
+      boardDone: false,
+      currentPct: 12,
+      finishing: false,
+      done: false
+    };
+    var hideTimer = null;
+    var removeTimer = null;
+    var safetyTimer = null;
+
+    function setProgress(pct, label) {
+      var clamped = Math.max(state.currentPct, Math.min(100, Math.round(pct)));
+      state.currentPct = clamped;
+      if (barFill) {
+        barFill.style.setProperty("--loader-p", clamped + "%");
+      }
+      if (barWrap) {
+        barWrap.setAttribute("aria-valuenow", String(clamped));
+      }
+      if (statusEl && label) {
+        statusEl.textContent = label;
+      }
+    }
+
+    function computePct() {
+      var pct = 12;
+      if (state.scriptsDone) pct += 30;
+      if (state.fontsDone) pct += 25;
+      if (state.boardDone) pct += 33;
+      return Math.min(100, pct);
+    }
+
+    function nextLabel() {
+      if (state.scriptsDone && state.fontsDone && state.boardDone) return "Prêt !";
+      if (!state.scriptsDone) return "Chargement des scripts…";
+      if (!state.fontsDone) return "Chargement des polices…";
+      return "Préparation de la platine…";
+    }
+
+    function removeLoader(reason) {
+      if (state.done) return;
+      state.done = true;
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      if (removeTimer) { clearTimeout(removeTimer); removeTimer = null; }
+      if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+      if (loaderEl && loaderEl.parentNode) {
+        loaderEl.parentNode.removeChild(loaderEl);
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("ste:loader-done", {
+          detail: { reason: reason, elapsedMs: Math.round(nowFn() - startedAt) }
+        }));
+      } catch (_err) {
+        if (typeof document.createEvent === "function") {
+          var ev = document.createEvent("Event");
+          ev.initEvent("ste:loader-done", false, false);
+          window.dispatchEvent(ev);
+        }
+      }
+    }
+
+    function finish(reason) {
+      if (state.finishing || state.done) return;
+      state.finishing = true;
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      setProgress(100, "Prêt !");
+      if (!loaderEl) {
+        removeLoader(reason);
+        return;
+      }
+      if (reducedMotion) {
+        loaderEl.classList.add("is-done");
+        removeLoader(reason);
+        return;
+      }
+      loaderEl.classList.add("is-done");
+      removeTimer = setTimeout(function () {
+        removeLoader(reason);
+      }, FADE_MS);
+    }
+
+    function maybeFinish() {
+      if (state.finishing || state.done) return;
+      if (!(state.scriptsDone && state.fontsDone && state.boardDone)) return;
+      var elapsed = nowFn() - startedAt;
+      var waitMs = Math.max(0, MIN_VISIBLE_MS - elapsed);
+      if (waitMs <= 0) {
+        finish("ready");
+      } else if (!hideTimer) {
+        hideTimer = setTimeout(function () {
+          hideTimer = null;
+          finish("ready");
+        }, waitMs);
+      }
+    }
+
+    function markReady(part) {
+      if (state.done || state.finishing) return;
+      if (part === "scripts") {
+        state.scriptsDone = true;
+      } else if (part === "fonts") {
+        state.fontsDone = true;
+      } else if (part === "board") {
+        state.boardDone = true;
+      }
+      setProgress(computePct(), nextLabel());
+      maybeFinish();
+    }
+
+    window.STELoader = {
+      markReady: markReady,
+      finishNow: function () { finish("manual"); },
+      isDone: function () { return state.done; },
+      getState: function () {
+        return {
+          scriptsDone: state.scriptsDone,
+          fontsDone: state.fontsDone,
+          boardDone: state.boardDone,
+          currentPct: state.currentPct,
+          finishing: state.finishing,
+          done: state.done
+        };
+      }
+    };
+
+    setProgress(12, "Chargement des scripts…");
+
+    safetyTimer = setTimeout(function () {
+      finish("timeout");
+    }, MAX_SAFETY_MS);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      markReady("scripts");
+    }, { once: true });
+
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+      document.fonts.ready.then(function () {
+        markReady("fonts");
+      }, function () {
+        markReady("fonts");
+      });
+    } else {
+      markReady("fonts");
+    }
+
+    window.addEventListener("load", function () {
+      markReady("scripts");
+      if (state.boardDone && !state.fontsDone) {
+        markReady("fonts");
+      }
+    }, { once: true });
+  })();
+</script>
+
+<!-- Fond papier chiffonné léger (tuile générée une fois en canvas, 60 FPS) -->
+<div class="paper-grain-layer" aria-hidden="true"></div>
 
 <!-- Gribouillages au crayon gris (#5F6068, opacité 0.32, pointer-events: none) -->
 <svg class="doodles-layer" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -166,7 +510,7 @@
       </div>
 
       <div class="tool-group">
-        <button id="guideOpenBtn" class="btn" type="button" title="Revoir le guide de démarrage en 3 étapes">Guide</button>
+        <button id="guideOpenBtn" class="btn" type="button" title="Revoir la visite guidée en 8 étapes">Revoir la visite</button>
         <button id="sfxToggleBtn" class="btn active" type="button" aria-pressed="true" title="Couper les petits sons d’interface">Sons ON</button>
         <button id="themeToggleBtn" class="btn" type="button" aria-pressed="false" aria-label="Passer en mode sombre" title="Passer au mode sombre « cahier de nuit »">Nuit</button>
         <button id="savedBtn" class="btn" type="button" title="Sauvegarder, importer, exporter ou partager un montage">Montages</button>
@@ -694,19 +1038,18 @@
   </div>
 </div>
 
-<aside id="guideCard" class="sketch-card guide-card" role="dialog" aria-labelledby="guideTitle" aria-live="polite" hidden>
+<div id="guideOverlay" class="guide-overlay" hidden aria-hidden="true">
+  <svg id="guideOverlaySvg" class="guide-overlay-svg" aria-hidden="true"></svg>
+</div>
+
+<aside id="guideCard" class="sketch-card guide-card" role="dialog" aria-modal="true" aria-labelledby="guideTitle" aria-live="polite" hidden>
   <div class="guide-top">
-    <span id="guideProgress" class="guide-progress">Étape 1 / 3</span>
+    <span id="guideProgress" class="guide-progress">1 / 8</span>
     <button id="guideSkipBtn" class="mini-btn" type="button">Passer</button>
   </div>
-  <h2 id="guideTitle" class="guide-title">1. Poser un module</h2>
-  <p id="guideBody" class="guide-body">Choisissez un composant (par exemple Lampe 6 V) dans Modules STE, puis touchez une case verte sur la platine pour le poser.</p>
+  <h2 id="guideTitle" class="guide-title">Bibliothèque</h2>
+  <p id="guideBody" class="guide-body">Choisissez un composant dans « Modules STE » pour le préparer.</p>
   <div class="guide-footer">
-    <div id="guideDots" class="guide-dots" aria-hidden="true">
-      <span class="guide-dot is-current"></span>
-      <span class="guide-dot"></span>
-      <span class="guide-dot"></span>
-    </div>
     <div class="guide-nav">
       <button id="guidePrevBtn" class="mini-btn" type="button" disabled>Précédent</button>
       <button id="guideNextBtn" class="btn active" type="button">Suivant</button>
@@ -716,21 +1059,21 @@
 
 <div id="nodeTooltip" class="node-tooltip"></div>
 <div id="toast" class="toast"></div>
-<script defer src="js/catalog.js?v=33"></script>
-<script defer src="js/theme.js?v=33"></script>
-<script defer src="js/sfx.js?v=33"></script>
-<script defer src="js/solver.js?v=33"></script>
-<script defer src="js/schematic.js?v=33"></script>
-<script defer src="js/storage.js?v=33"></script>
-<script defer src="js/share.js?v=33"></script>
-<script defer src="js/diagnostics.js?v=33"></script>
-<script defer src="js/labs-data.js?v=33"></script>
-<script defer src="js/labs.js?v=33"></script>
-<script defer src="js/measures.js?v=33"></script>
-<script defer src="js/report.js?v=33"></script>
-<script defer src="js/scope.js?v=33"></script>
-<script defer src="js/guide.js?v=33"></script>
-<script defer src="js/app.js?v=33"></script>
+<script defer src="js/catalog.js?v=37"></script>
+<script defer src="js/theme.js?v=37"></script>
+<script defer src="js/sfx.js?v=37"></script>
+<script defer src="js/solver.js?v=37"></script>
+<script defer src="js/schematic.js?v=37"></script>
+<script defer src="js/storage.js?v=37"></script>
+<script defer src="js/share.js?v=37"></script>
+<script defer src="js/diagnostics.js?v=37"></script>
+<script defer src="js/labs-data.js?v=37"></script>
+<script defer src="js/labs.js?v=37"></script>
+<script defer src="js/measures.js?v=37"></script>
+<script defer src="js/report.js?v=37"></script>
+<script defer src="js/scope.js?v=37"></script>
+<script defer src="js/guide.js?v=37"></script>
+<script defer src="js/app.js?v=37"></script>
 <script>
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
     window.addEventListener("load", function () {

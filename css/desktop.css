@@ -3,39 +3,33 @@
 .desktop-only { display: inline-flex; }
 
 header {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   min-height: 52px;
 }
 
 .toolbar {
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: flex-end;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 5px;
-  padding: 3px 4px 6px 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding: 2px 0 3px;
+  overflow-x: visible;
 }
 
 .toolbar .btn,
 .toolbar .seg-group .btn {
-  padding: 5px 8px;
-  font-size: 13.5px;
+  padding: 4px 8px;
+  font-size: 13px;
 }
 
 .toolbar select.select-input {
   max-width: 156px;
-  font-size: 13.5px;
-  padding: 5px 8px;
-}
-
-.toolbar::-webkit-scrollbar {
-  display: none;
+  font-size: 13px;
+  padding: 4px 8px;
 }
 
 .toolbar-spacer {
-  flex: 1;
-  min-width: 2px;
+  display: none;
 }
 
 .tools-drawer-wrap {
@@ -46,21 +40,14 @@ header {
   .library-panel,
   .instruments-panel {
     position: sticky;
-    top: 66px;
+    top: var(--header-h, 66px);
   }
 }
 
 @media (max-width: 1260px) {
-  header {
-    flex-wrap: wrap;
-  }
   .toolbar {
     width: 100%;
-    flex-wrap: wrap;
     justify-content: flex-start;
-  }
-  .toolbar-spacer {
-    display: none;
   }
 }
 

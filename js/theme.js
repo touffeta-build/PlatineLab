@@ -78,7 +78,11 @@
   }
 
   function toggle() {
-    applyTheme(isDark() ? "light" : "dark", true);
+    const next = isDark() ? "light" : "dark";
+    applyTheme(next, true);
+    if (window.STESfx && typeof window.STESfx.play === "function") {
+      window.STESfx.play("switch", next === "dark");
+    }
   }
 
   function bindEvents() {

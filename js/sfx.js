@@ -177,6 +177,22 @@
           playFilteredNoise(ctx, t, 0.01, 2200, 2.2, 0.012, "bandpass");
           break;
         }
+        case "click":
+          // Touche d'interface discrète (~24 ms)
+          playTone(ctx, t, 0.024, 720, 520, 0.024, "sine");
+          break;
+        case "flip":
+          // Retournement de platine Face A / B (~80 ms)
+          playTone(ctx, t, 0.068, 320, 560, 0.036, "triangle");
+          playFilteredNoise(ctx, t, 0.045, 1600, 1.1, 0.02, "bandpass");
+          break;
+        case "undo": {
+          // Annuler (descendant) / Rétablir (ascendant) (~56 ms)
+          const isRedo = !!opt;
+          playTone(ctx, t, 0.026, isRedo ? 460 : 620, isRedo ? 540 : 460, 0.028, "sine");
+          playTone(ctx, t + 0.026, 0.03, isRedo ? 620 : 440, isRedo ? 720 : 340, 0.024, "sine");
+          break;
+        }
         default:
           return false;
       }

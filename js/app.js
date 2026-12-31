@@ -424,6 +424,7 @@ function undo() {
   const label = history.stack[history.index].label || "action";
   history.index -= 1;
   applySnapshot(history.stack[history.index].snap);
+  if (window.STESfx) window.STESfx.play("undo", false);
   if (window.STEStorage) window.STEStorage.scheduleAutoSave();
   showToast(`Annulé : ${label}`);
 }
@@ -433,6 +434,7 @@ function redo() {
   history.index += 1;
   const entry = history.stack[history.index];
   applySnapshot(entry.snap);
+  if (window.STESfx) window.STESfx.play("undo", true);
   if (window.STEStorage) window.STEStorage.scheduleAutoSave();
   showToast(`Rétabli : ${entry.label || "action"}`);
 }
@@ -444,6 +446,44 @@ function showToast(msg) {
   showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
 }
 
+/* Maintenir les colonnes collantes juste sous un en-tête de 1 ou 2 lignes */
+function syncHeaderOffset() {
+  if (window.__STE_IS_MOBILE) return;
+  const hdr = document.querySelector("header");
+  if (!hdr || typeof hdr.getBoundingClientRect !== "function") return;
+  const h = Math.ceil(hdr.getBoundingClientRect().height);
+  if (h > 0) {
+    document.documentElement.style.setProperty("--header-h", (h + 10) + "px");
+  }
+}
+
+/* Tuile de grain papier légère générée une seule fois (évite le filtre SVG feTurbulence coûteux) */
+function initPaperGrainTile() {
+  const layer = document.querySelector(".paper-grain-layer");
+  if (!layer || typeof document.createElement !== "function") return;
+  try {
+    const size = 160;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const img = ctx.createImageData(size, size);
+    const d = img.data;
+    let seed = 1337;
+    for (let i = 0; i < d.length; i += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const v = 228 + (seed % 26);
+      d[i] = v;
+      d[i + 1] = v - 2;
+      d[i + 2] = v - 6;
+      d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    layer.style.backgroundImage = `url(${c.toDataURL("image/png")})`;
+  } catch (_) {}
+}
+
 /* Move shared toolbar cleanly between desktop header and mobile Outils tab */
 function syncToolbarSlot() {
   const isMob = !!window.__STE_IS_MOBILE;
@@ -452,19 +492,23 @@ function syncToolbarSlot() {
   } else if (!isMob && desktopToolbarSlot && toolbarRoot.parentNode !== desktopToolbarSlot) {
     desktopToolbarSlot.appendChild(toolbarRoot);
   }
+  syncHeaderOffset();
 }
 
-function setMobileTab(tab) {
+function setMobileTab(tab, fromUser = true) {
+  const changed = document.body.dataset.mobTab !== tab;
   document.body.dataset.mobTab = tab;
   for (let j = 0; j < mobTabBtns.length; j++) {
     mobTabBtns[j].classList.toggle("active", mobTabBtns[j].dataset.tab === tab);
   }
+  if (fromUser && changed && window.STESfx) window.STESfx.play("click");
   if (tab === "board") {
     scheduleGeometrySync(true);
   } else if (tab === "instruments") {
     requestAnimationFrame(() => drawScope());
   }
 }
+window.STESetMobileTab = setMobileTab;
 
 /* Cahier 5/5 — Mode Débutant / Avancé + Bibliothèque repliable, Favoris & Récents */
 const UI_MODE_KEY = "ste_lab_ui_mode_v1";
@@ -556,6 +600,7 @@ function applyUiMode(mode, persist = true) {
   if (document.body) document.body.dataset.uiMode = next;
   if (persist) {
     try { localStorage.setItem(UI_MODE_KEY, next); } catch (_) {}
+    if (window.STESfx) window.STESfx.play("click");
   }
   for (let i = 0; i < uiModeBtns.length; i++) {
     const active = uiModeBtns[i].dataset.uiMode === next;
@@ -2297,6 +2342,7 @@ function renderInspector() {
   if (buzzerBtn) {
     buzzerBtn.onclick = () => {
       _buzzerAudio.enabled = !_buzzerAudio.enabled;
+      if (window.STESfx) window.STESfx.play("switch", _buzzerAudio.enabled);
       syncBuzzerAudio();
       renderInspector();
     };
@@ -2306,6 +2352,7 @@ function renderInspector() {
     fuseBtn.onclick = () => {
       mod.blown = false;
       mod.overloaded = false;
+      if (window.STESfx) window.STESfx.play("place");
       markTopologyDirty();
       renderPlacedModules();
       renderInspector();
@@ -2337,13 +2384,14 @@ for (let i = 0; i < cableModeBtns.length; i++) {
     clearArmedLibHighlight();
     renderAvailableSlots();
     state.activeCableColor = state.activeCableColor === col ? null : col;
+    if (window.STESfx) window.STESfx.play("click");
     state.pendingCableStart = null;
     state.highlightedCableId = null;
     clearCableStartHighlight();
     updateCableButtons();
     renderCables();
     if (state.activeCableColor) {
-      if (window.__STE_IS_MOBILE) setMobileTab("board");
+      if (window.__STE_IS_MOBILE) setMobileTab("board", false);
       showToast("Mode cordon actif : touchez deux douilles.");
     }
   });
@@ -2353,6 +2401,7 @@ for (let i = 0; i < cableVisModeBtns.length; i++) {
   cableVisModeBtns[i].addEventListener("click", (e) => {
     state.cableDisplayMode = e.currentTarget.dataset.cableMode;
     state.highlightedCableId = null;
+    if (window.STESfx) window.STESfx.play("click");
     updateCableVisSeg();
     renderCables();
   });
@@ -3102,6 +3151,7 @@ function syncPsuPowerButtons() {
 
 psuPowerBtn.addEventListener("click", () => {
   state.psu.on = !state.psu.on;
+  if (window.STESfx) window.STESfx.play("switch", state.psu.on);
   syncPsuPowerButtons();
   clearDmmRmsBuffer();
   markTopologyDirty();
@@ -3113,6 +3163,7 @@ psuPowerBtn.addEventListener("click", () => {
 if (mobPsuBtn) {
   mobPsuBtn.addEventListener("click", () => {
     state.psu.on = !state.psu.on;
+    if (window.STESfx) window.STESfx.play("switch", state.psu.on);
     syncPsuPowerButtons();
     clearDmmRmsBuffer();
     markTopologyDirty();
@@ -3128,6 +3179,7 @@ for (let i = 0; i < psuWaveBtns.length; i++) {
     for (let j = 0; j < psuWaveBtns.length; j++) psuWaveBtns[j].classList.remove("active");
     btn.classList.add("active");
     state.psu.wave = btn.dataset.wave;
+    if (window.STESfx) window.STESfx.play("click");
     resetInstrumentBuffers();
     markSimDirty();
     psuFreqRow.style.display = state.psu.wave === "dc" ? "none" : "flex";
@@ -3189,6 +3241,7 @@ for (let i = 0; i < dmmModeBtns.length; i++) {
     for (let j = 0; j < dmmModeBtns.length; j++) dmmModeBtns[j].classList.remove("active");
     btn.classList.add("active");
     state.dmm.mode = btn.dataset.mode;
+    if (window.STESfx) window.STESfx.play("click");
     dmmSubEl.textContent = subMap[state.dmm.mode] || "";
     clearDmmRmsBuffer();
     markTopologyDirty();
@@ -3200,6 +3253,7 @@ for (let i = 0; i < dmmModeBtns.length; i++) {
 if (dmmBeepBtn) {
   dmmBeepBtn.addEventListener("click", () => {
     state.dmm.beepEnabled = !state.dmm.beepEnabled;
+    if (window.STESfx) window.STESfx.play("switch", state.dmm.beepEnabled);
     dmmBeepBtn.textContent = state.dmm.beepEnabled ? "Bip ON" : "Bip OFF";
     dmmBeepBtn.classList.toggle("active", state.dmm.beepEnabled);
     dmmBeepBtn.setAttribute("aria-pressed", String(state.dmm.beepEnabled));
@@ -3209,6 +3263,7 @@ if (dmmBeepBtn) {
 
 scopeRunBtn.addEventListener("click", () => {
   state.scope.run = !state.scope.run;
+  if (window.STESfx) window.STESfx.play("switch", state.scope.run);
   markSimDirty();
   scopeRunBtn.textContent = state.scope.run ? "RUN" : "PAUSE";
   scopeRunBtn.classList.toggle("active", state.scope.run);
@@ -3241,6 +3296,7 @@ function doFlipBoard() {
   clearCableStartHighlight();
   resetInstrumentBuffers();
   markTopologyDirty();
+  if (window.STESfx) window.STESfx.play("flip");
   renderBoard();
   renderInspector();
   commitHistory("retourner platine");
@@ -3253,7 +3309,7 @@ if (mobHeaderFlipBtn) mobHeaderFlipBtn.addEventListener("click", doFlipBoard);
 if (mobHeaderMenuBtn) {
   mobHeaderMenuBtn.addEventListener("click", () => {
     const next = document.body.dataset.mobTab === "tools" ? "board" : "tools";
-    setMobileTab(next);
+    setMobileTab(next, true);
   });
 }
 
@@ -3269,6 +3325,7 @@ clearBoardBtn.addEventListener("click", () => {
   state.boards[state.face] = { modules: [], cables: [] };
   state.selectedModuleId = null;
   state.highlightedCableId = null;
+  if (window.STESfx) window.STESfx.play("remove");
   resetInstrumentBuffers();
   markTopologyDirty();
   renderPlacedModules();
@@ -3409,8 +3466,10 @@ function loadPreset(name, recordHistory = true) {
 }
 
 presetSelect.addEventListener("change", (e) => {
-  loadPreset(e.target.value, true);
-  if (window.__STE_IS_MOBILE && e.target.value) setMobileTab("board");
+  const val = e.target.value;
+  loadPreset(val, true);
+  if (val && window.STESfx) window.STESfx.play(val === "empty" ? "remove" : "place");
+  if (window.__STE_IS_MOBILE && val) setMobileTab("board", false);
 });
 
 /* Resize, Orientation, Mobile Tabs & Stepped Zoom */
@@ -3420,12 +3479,16 @@ window.addEventListener("resize", () => {
     window.__STE_IS_MOBILE = shouldMob;
     syncToolbarSlot();
   }
+  syncHeaderOffset();
   scheduleGeometrySync(true);
 }, { passive: true });
-window.addEventListener("orientationchange", () => scheduleGeometrySync(true), { passive: true });
+window.addEventListener("orientationchange", () => {
+  syncHeaderOffset();
+  scheduleGeometrySync(true);
+}, { passive: true });
 
 for (let i = 0; i < mobTabBtns.length; i++) {
-  mobTabBtns[i].addEventListener("click", (e) => setMobileTab(e.currentTarget.dataset.tab));
+  mobTabBtns[i].addEventListener("click", (e) => setMobileTab(e.currentTarget.dataset.tab, true));
 }
 
 function applyZoomState(fit) {
@@ -3476,14 +3539,18 @@ function toggleViewMode() {
   if (mobSheet) mobSheet.media = nextMobile ? "all" : "not all";
   syncToolbarSlot();
   if (nextMobile) {
-    setMobileTab("board");
+    setMobileTab("board", false);
     applyZoomState(true);
   } else {
     document.body.dataset.mobTab = "board";
   }
+  if (window.STESfx) window.STESfx.play("click");
   if (viewModeBtn) viewModeBtn.textContent = nextMobile ? "Vue PC" : "Vue mobile";
   if (mobHeaderBackPcBtn) mobHeaderBackPcBtn.hidden = !(window.__STE_FORCED_VIEW && nextMobile);
-  setTimeout(() => scheduleGeometrySync(true), 60);
+  setTimeout(() => {
+    syncHeaderOffset();
+    scheduleGeometrySync(true);
+  }, 60);
 }
 
 if (viewModeBtn) {
@@ -3495,6 +3562,7 @@ if (mobHeaderBackPcBtn) {
 }
 
 /* Boot */
+initPaperGrainTile();
 if (window.STEScope && typeof window.STEScope.init === "function") {
   window.STEScope.init(state.scope);
 }
@@ -3521,6 +3589,10 @@ if (hashRes.found && hashRes.ok) {
   }
 }
 syncPsuActiveVisibility();
+syncHeaderOffset();
 initHistory();
 if (window.__STE_IS_MOBILE && mobZoomFitBtn) mobZoomFitBtn.classList.add("active");
+if (window.STELoader && typeof window.STELoader.markReady === "function") {
+  window.STELoader.markReady("board");
+}
 requestAnimationFrame(tick);

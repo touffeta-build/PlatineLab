@@ -7,31 +7,32 @@
    Jamais enregistré en protocole file://.
    ========================================================================== */
 
-const CACHE_NAME = "ste-lab-v33";
+const CACHE_NAME = "ste-lab-v37";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
+  "./logo.svg",
   "./assets/logo.webp",
-  "./css/fonts.css?v=33",
-  "./css/base.css?v=33",
-  "./css/desktop.css?v=33",
-  "./css/mobile.css?v=33",
-  "./js/catalog.js?v=33",
-  "./js/theme.js?v=33",
-  "./js/sfx.js?v=33",
-  "./js/solver.js?v=33",
-  "./js/schematic.js?v=33",
-  "./js/storage.js?v=33",
-  "./js/share.js?v=33",
-  "./js/diagnostics.js?v=33",
-  "./js/labs-data.js?v=33",
-  "./js/labs.js?v=33",
-  "./js/measures.js?v=33",
-  "./js/report.js?v=33",
-  "./js/scope.js?v=33",
-  "./js/guide.js?v=33",
-  "./js/app.js?v=33"
+  "./css/fonts.css?v=37",
+  "./css/base.css?v=37",
+  "./css/desktop.css?v=37",
+  "./css/mobile.css?v=37",
+  "./js/catalog.js?v=37",
+  "./js/theme.js?v=37",
+  "./js/sfx.js?v=37",
+  "./js/solver.js?v=37",
+  "./js/schematic.js?v=37",
+  "./js/storage.js?v=37",
+  "./js/share.js?v=37",
+  "./js/diagnostics.js?v=37",
+  "./js/labs-data.js?v=37",
+  "./js/labs.js?v=37",
+  "./js/measures.js?v=37",
+  "./js/report.js?v=37",
+  "./js/scope.js?v=37",
+  "./js/guide.js?v=37",
+  "./js/app.js?v=37"
 ];
 
 self.addEventListener("install", (event) => {

@@ -56,7 +56,7 @@ html, body {
   padding: 0;
   width: 100%;
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -102,7 +102,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   outline-offset: 2px;
 }
 
-/* Papier chiffonné SVG (multiply, opacité 0.3) + gribouillages crayon (#5F6068, 0.32) */
+/* Papier chiffonné léger (tuile générée 1 seule fois en canvas, 60 FPS) + gribouillages crayon */
 .paper-grain-layer {
   position: fixed;
   inset: 0;
@@ -110,8 +110,12 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   height: 100vh;
   pointer-events: none;
   z-index: 0;
+  background-repeat: repeat;
+  background-size: 160px 160px;
   mix-blend-mode: multiply;
-  opacity: 0.3;
+  opacity: 0.28;
+  contain: strict;
+  transform: translateZ(0);
 }
 
 .doodles-layer {
@@ -123,6 +127,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   z-index: 0;
   opacity: 0.32;
   color: var(--pencil);
+  contain: strict;
+  transform: translateZ(0);
 }
 
 /* Tout le contenu interactif reste au-dessus du fond */
@@ -3016,20 +3022,88 @@ input:focus-visible,
   outline-offset: 2px;
 }
 
-/* Guide première visite (non bloquant, bas droite sur bureau) */
+/* Visite guidée première visite (8 étapes : fond assombri, contour crayon, flèche SVG) */
+.guide-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.guide-overlay[hidden] {
+  display: none;
+}
+
+.guide-overlay-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.guide-dim-rect {
+  fill: rgba(27, 27, 31, 0.56);
+}
+
+.guide-pencil-ring-halo {
+  fill: none;
+  stroke: rgba(255, 254, 251, 0.88);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-pencil-ring {
+  fill: none;
+  stroke: var(--cobalt);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-pencil-ring-soft {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.72;
+}
+
+.guide-arrow-halo {
+  fill: none;
+  stroke: rgba(255, 254, 251, 0.92);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-arrow-stroke {
+  fill: none;
+  stroke: var(--cobalt);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .guide-card {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 190;
-  width: min(360px, calc(100vw - 24px));
-  padding: 12px 14px;
+  left: 16px;
+  top: 16px;
+  z-index: 910;
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 13px 15px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   background: var(--sheet);
+  color: var(--ink);
   border: 2.5px solid var(--ink);
-  box-shadow: 4px 5px 0 var(--ink);
+  border-radius: 14px 20px 16px 18px / 18px 14px 20px 16px;
+  box-shadow: 5px 5px 0 var(--ink);
 }
 
 .guide-card[hidden] {
@@ -3045,19 +3119,19 @@ input:focus-visible,
 
 .guide-progress {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--cobalt-dark);
   background: var(--cobalt-soft);
   border: 1.5px solid var(--cobalt);
   border-radius: 6px;
-  padding: 2px 7px;
+  padding: 2px 8px;
 }
 
 .guide-title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.15;
   color: var(--ink);
 }
@@ -3065,7 +3139,7 @@ input:focus-visible,
 .guide-body {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.35;
   color: var(--ink);
 }
@@ -3073,38 +3147,17 @@ input:focus-visible,
 .guide-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-  padding-top: 4px;
+  padding-top: 6px;
   border-top: 1.5px dashed var(--grid-line);
-}
-
-.guide-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.guide-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
-}
-
-.guide-dot.is-current {
-  background: var(--cobalt);
-  transform: scale(1.2);
 }
 
 .guide-nav {
   display: flex;
-  gap: 6px;
-}
-
-.guide-focus-ring {
-  outline: 3px dashed var(--cobalt) !important;
-  outline-offset: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .mobile-only { display: none; }
@@ -3153,7 +3206,7 @@ html[data-theme="dark"] {
 /* Papier chiffonné et gribouillages discrets en mode nuit */
 html[data-theme="dark"] .paper-grain-layer {
   mix-blend-mode: soft-light;
-  opacity: 0.1;
+  opacity: 0.14;
 }
 
 html[data-theme="dark"] .doodles-layer {
@@ -3384,6 +3437,30 @@ html[data-theme="dark"] .measures-chart-wrap {
 /* Fenêtres modales, TP et guide */
 html[data-theme="dark"] .sketch-modal-backdrop {
   background: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] .guide-dim-rect {
+  fill: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] .guide-pencil-ring-halo,
+html[data-theme="dark"] .guide-arrow-halo {
+  stroke: rgba(22, 24, 31, 0.92);
+}
+
+html[data-theme="dark"] .guide-pencil-ring,
+html[data-theme="dark"] .guide-arrow-stroke {
+  stroke: #5B8CFF;
+}
+
+html[data-theme="dark"] .guide-pencil-ring-soft {
+  stroke: #EDEAE0;
+}
+
+html[data-theme="dark"] .guide-progress {
+  color: #EDEAE0;
+  background: rgba(91, 140, 255, 0.22);
+  border-color: #5B8CFF;
 }
 
 html[data-theme="dark"] .sketch-modal,
