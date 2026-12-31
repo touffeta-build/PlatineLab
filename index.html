@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PlatineLab : simulateur de circuits électroniques sur platine STE</title>
+  <meta name="description" content="Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.">
+  <link rel="canonical" href="https://platinelab.onrender.com/">
+  <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="theme-color" content="#F8F6F0">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="PlatineLab, simulateur d’électronique en ligne">
+  <meta property="og:description" content="Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.">
+  <meta property="og:url" content="https://platinelab.onrender.com/">
+  <meta property="og:image" content="https://platinelab.onrender.com/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"PlatineLab","alternateName":"STE-Lab","url":"https://platinelab.onrender.com/","description":"Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.","inLanguage":"fr","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+  </script>
+  <link rel="stylesheet" href="css/fonts.css?v=29" />
+  <link rel="stylesheet" href="css/base.css?v=29" />
+  <link rel="stylesheet" href="css/desktop.css?v=29" media="(min-width: 821px)" id="desktopStylesheet" />
+  <link rel="stylesheet" href="css/mobile.css?v=29" media="(max-width: 820px)" id="mobileStylesheet" />
+  <script>
+    window.__STE_IS_MOBILE = window.matchMedia("(max-width: 820px)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (window.__STE_IS_MOBILE) document.documentElement.classList.add("ste-mobile");
+  </script>
+</head>
+<body data-mob-tab="board" data-ui-mode="beginner">
+
+<!-- Fond papier chiffonné SVG (feTurbulence + feDiffuseLighting, multiply, 0.3) -->
+<svg class="paper-grain-layer" aria-hidden="true" width="100%" height="100%" preserveAspectRatio="none">
+  <defs>
+    <filter id="paperNoise" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032 0.045" numOctaves="4" seed="7" result="noise" />
+      <feDiffuseLighting in="noise" lighting-color="#FFFDF8" surfaceScale="1.6" result="light">
+        <feDistantLight azimuth="45" elevation="58" />
+      </feDiffuseLighting>
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" filter="url(#paperNoise)" />
+</svg>
+
+<!-- Gribouillages au crayon gris (#5F6068, opacité 0.32, pointer-events: none) -->
+<svg class="doodles-layer" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Spirale haut gauche -->
+  <path d="M236 96 c8 -6 14 2 10 10 c-6 10 -20 6 -22 -6 c-2 -14 14 -24 28 -18 c16 6 20 26 8 38" />
+  <!-- Boucle & hachures haut centre -->
+  <path d="M510 102 l14 -24 l10 22 l14 -20 l8 18 l12 -14" />
+  <!-- Flèche courbe bas gauche -->
+  <path d="M72 820 c26 -24 68 -24 102 -8 m-14 -12 l16 13 l-18 6" />
+  <!-- Zigzag bas gauche -->
+  <path d="M110 738 l14 -26 l10 28 l16 -30 l10 26 l14 -22" />
+  <!-- Spirale bas droite -->
+  <path d="M1285 785 c10 -8 18 4 12 14 c-8 14 -26 10 -30 -8 c-4 -18 16 -30 34 -22 c18 8 22 32 8 46" />
+  <!-- Trait résistance milieu gauche -->
+  <path d="M36 420 h14 l6 -10 l10 20 l10 -20 l10 20 l6 -10 h14" />
+  <!-- Étoile barrée haut droite -->
+  <path d="M1355 120 l8 20 l22 2 l-17 14 l6 21 l-19 -12 l-19 12 l6 -21 l-17 -14 l22 -2 z" />
+  <path d="M1326 168 l58 -42" stroke-width="1.5" />
+  <!-- Zigzag haut droite -->
+  <path d="M1070 86 l16 -18 l12 18 l16 -22 l10 20 l14 -16" />
+  <!-- Boucle bas centre -->
+  <path d="M680 845 c18 -16 42 -6 46 12 c4 14 -14 22 -22 10 c-8 -12 8 -28 30 -24" />
+  <!-- Flèche droite milieu -->
+  <path d="M1380 450 c14 24 10 56 -8 80 m2 -18 l-4 20 l18 -8" />
+  <!-- Petite étoile bas gauche -->
+  <path d="M292 800 l6 15 l16 2 l-12 10 l4 16 l-14 -9 l-14 9 l4 -16 l-12 -10 l16 -2 z" />
+  <!-- Hachures crayon discrètes -->
+  <path d="M980 830 l14 -28 m-4 30 l14 -28 m-4 30 l14 -28 m-4 30 l14 -28" stroke-width="1.5" />
+  <path d="M340 120 l10 -22 m0 22 l10 -22 m0 22 l10 -22" stroke-width="1.5" />
+</svg>
+
+<header>
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">
+      <svg width="22" height="14" viewBox="0 0 28 16" fill="none" stroke="#FFFEFB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="1" y1="8" x2="6" y2="8" />
+        <rect x="6" y="3" width="16" height="10" rx="1" />
+        <line x1="22" y1="8" x2="27" y2="8" />
+      </svg>
+    </span>
+    <div>
+      <div class="brand-title">STE-Lab</div>
+      <div class="brand-sub">Platine LEYBOLD STE 576 74</div>
+    </div>
+  </div>
+
+  <!-- Actions rapides en-tête mobile (Face A / Menu) -->
+  <div class="header-mobile-actions">
+    <button id="mobHeaderFlipBtn" class="btn" type="button" title="Retourner la platine">Face A</button>
+    <button id="mobHeaderMenuBtn" class="btn" type="button" title="Ouvrir les outils">Menu</button>
+  </div>
+
+  <!-- Barre d'outils partagée (déplacée dans l'onglet Outils sur mobile) -->
+  <div id="desktopToolbarSlot" class="tools-drawer-wrap">
+    <div id="toolbarRoot" class="toolbar" role="toolbar" aria-label="Outils de la platine">
+      <select id="presetSelect" class="select-input" title="Charger un montage type" aria-label="Charger un montage type">
+        <option value="">Montages types…</option>
+        <option value="empty">Platine vide</option>
+        <option value="divider">Série : Pont diviseur</option>
+        <option value="parallel">Dérivation : Parallèle</option>
+        <option value="zener">Mixte : Diode Zener ZPD 6.2</option>
+        <option value="rectifier">Mixte : Redresseur 470 µF</option>
+        <option value="led_pot">Série : DEL + Potentiomètre</option>
+        <option value="lamp_switch">Série : Lampe 6 V + Interrupteur</option>
+        <option value="rlc_serie">AC : Circuit RLC Série</option>
+      </select>
+
+      <div class="tool-group history-group" role="group" aria-label="Historique">
+        <button id="undoBtn" class="btn" type="button" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>↶ Annuler</button>
+        <button id="redoBtn" class="btn" type="button" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>↷ Rétablir</button>
+      </div>
+
+      <div class="tool-group">
+        <button id="flipBoardBtn" class="btn" type="button" title="Basculer entre Face A (24 Carrés) et Face B (24 Croix)">
+          <span id="faceLabel">Face A, 24 carrés</span>
+        </button>
+      </div>
+
+      <div class="tool-group three">
+        <button class="btn cable-mode-btn" type="button" data-color="red" title="Cordon rouge">
+          <span class="cable-dot" style="background:#E5484D"></span> Rouge
+        </button>
+        <button class="btn cable-mode-btn" type="button" data-color="blue" title="Cordon bleu">
+          <span class="cable-dot" style="background:#2563EB"></span> Bleu
+        </button>
+        <button class="btn cable-mode-btn" type="button" data-color="black" title="Cordon noir">
+          <span class="cable-dot" style="background:#1B1B1F"></span> Noir
+        </button>
+      </div>
+
+      <span class="toolbar-spacer" aria-hidden="true"></span>
+
+      <div class="seg-group" id="uiModeSeg" role="group" aria-label="Niveau d’interface">
+        <button class="btn active" type="button" data-ui-mode="beginner" aria-pressed="true" title="Afficher les composants de base et réglages essentiels">Débutant</button>
+        <button class="btn" type="button" data-ui-mode="advanced" aria-pressed="false" title="Afficher tous les composants et réglages avancés">Avancé</button>
+      </div>
+
+      <div class="seg-group adv-only" id="cableModeSeg" role="group" aria-label="Mode des cordons">
+        <button class="btn active" type="button" data-cable-mode="hybrid" title="Pastilles aux bornes, un seul fil net au survol/tap">Fiches</button>
+        <button class="btn" type="button" data-cable-mode="pcb" title="Tous les fils orthogonaux dans les gouttières">PCB</button>
+        <button class="btn" type="button" data-cable-mode="ghost" title="Fils transparents">Transparents</button>
+      </div>
+
+      <div class="tool-group" role="group" aria-label="Pédagogie">
+        <button id="labsBtn" class="btn" type="button" title="Ouvrir les travaux pratiques guidés">TP</button>
+        <button id="measuresBtn" class="btn" type="button" title="Ouvrir le tableau de mesures et la courbe U(I)">Mesures</button>
+      </div>
+
+      <div class="tool-group">
+        <button id="guideOpenBtn" class="btn" type="button" title="Revoir le guide de démarrage en 3 étapes">Guide</button>
+        <button id="savedBtn" class="btn" type="button" title="Sauvegarder, importer, exporter ou partager un montage">Montages</button>
+        <button id="viewModeBtn" class="btn" type="button" title="Basculer vue PC / Mobile">Vue mobile</button>
+        <button id="clearBoardBtn" class="btn btn-danger" type="button" title="Tout effacer">Vider</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Télémétrie fixe mobile : Alim ON, Réel, Idéal -->
+<div class="mobile-telemetry-bar mobile-only" role="region" aria-label="Télémétrie fixe">
+  <button id="mobPsuBtn" class="btn active" type="button">Alim ON</button>
+  <div class="mob-lcd real">
+    <span class="mob-lcd-label">Réel</span>
+    <span id="mobDmmDisplay" class="mob-lcd-val">0,00 V</span>
+  </div>
+  <div class="mob-lcd ideal">
+    <span class="mob-lcd-label">Idéal</span>
+    <span id="mobDmmIdealDisplay" class="mob-lcd-val">0,00 V</span>
+  </div>
+</div>
+
+<!-- 4 onglets mobiles : Platine / Composants / Instruments / Outils -->
+<nav class="mobile-tabs mobile-only" aria-label="Navigation mobile">
+  <button class="mob-tab-btn active" type="button" data-tab="board">Platine</button>
+  <button class="mob-tab-btn" type="button" data-tab="components">Composants</button>
+  <button class="mob-tab-btn" type="button" data-tab="instruments">Instruments</button>
+  <button class="mob-tab-btn" type="button" data-tab="tools">Outils</button>
+</nav>
+
+<div class="workspace">
+  <!-- Onglet Outils (mobile uniquement : accueille #toolbarRoot) -->
+  <section id="mobileToolsSlot" class="tools-drawer-wrap mobile-only" aria-label="Outils mobiles">
+    <div class="tools-card" id="mobileToolsCard">
+      <div class="section-heading" style="margin:0">Outils &amp; Montages</div>
+    </div>
+  </section>
+
+  <!-- Colonne gauche : Modules STE (240 px sur desktop, onglet Composants sur mobile) -->
+  <aside class="library-panel">
+    <div class="section-heading lib-heading-row">
+      <span>Modules STE</span>
+      <button id="libModeToggleBtn" class="mini-btn lib-mode-btn" type="button" aria-pressed="false" title="Basculer entre les composants de base et toute la bibliothèque">Débutant</button>
+    </div>
+    <div class="library-card">
+      <label class="library-search" for="librarySearchInput">
+        <span aria-hidden="true">⌕</span>
+        <input id="librarySearchInput" type="search" placeholder="Rechercher un module…" autocomplete="off" />
+      </label>
+      <div class="library-scroll" id="libraryContainer"></div>
+    </div>
+  </aside>
+
+  <!-- Colonne centrale : Platine STE 576 74 -->
+  <main class="stage-container">
+    <div class="status-strip">
+      <div class="status-left">
+        <span class="stage-title">Platine STE 576 74</span>
+        <span id="topoBadge" class="topo-badge topo-open">En attente</span>
+      </div>
+      <div class="status-right">
+        <div class="mob-history-group mobile-only" role="group" aria-label="Historique">
+          <button id="mobUndoBtn" class="btn" type="button" title="Annuler" aria-label="Annuler" disabled>↶</button>
+          <button id="mobRedoBtn" class="btn" type="button" title="Rétablir" aria-label="Rétablir" disabled>↷</button>
+        </div>
+        <span id="alertZone"></span>
+      </div>
+    </div>
+
+    <div id="diagBanner" class="diag-banner is-idle" role="status" aria-live="polite">
+      <span id="diagText" class="diag-text">Platine vide — posez des composants et reliez-les à l’alimentation.</span>
+      <button id="diagFocusBtn" class="mini-btn" type="button" hidden>Voir</button>
+    </div>
+
+    <div class="board-scroll-viewport fit-view" id="boardScrollViewport">
+      <div class="leybold-chassis-wrap">
+        <div class="leybold-chassis" id="leyboldChassis">
+          <div class="board-header-label">
+            <span>LEYBOLD · STE 576 74</span>
+            <span id="topologyBadge">FACE A · 24 CARRÉS</span>
+          </div>
+
+          <div class="board-surface" id="boardSurface">
+            <div class="board-grid" id="boardGrid"></div>
+            <div class="modules-layer" id="modulesLayer"></div>
+            <div class="slots-layer" id="slotsLayer"></div>
+            <svg id="boardCablesSvg" class="board-cables-svg" aria-hidden="true"></svg>
+          </div>
+
+          <div class="board-footer-label">
+            <span>N° 30907726 · DIN A4</span>
+            <span>Appui module : sélectionner / pivoter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre Zoom mobile -->
+    <div class="mobile-zoom-bar mobile-only" aria-label="Zoom de la platine">
+      <button id="mobZoomFitBtn" class="btn" type="button">Vue globale</button>
+      <button id="mobZoomOutBtn" class="btn" type="button" aria-label="Zoom −">Zoom −</button>
+      <button id="mobZoomInBtn" class="btn" type="button" aria-label="Zoom +">Zoom +</button>
+    </div>
+
+    <!-- Barre d'action / Inspecteur du module sélectionné -->
+    <div class="inspector-bar" id="inspectorBar">
+      <span class="insp-placeholder">Touchez un module de la bibliothèque puis une case verte sur la platine.</span>
+    </div>
+
+    <!-- Schéma électrique automatique (IEC 60617, série et dérivation) -->
+    <section class="sketch-card schematic-card" id="schematicCard" aria-label="Schéma électrique automatique">
+      <div class="schematic-header">
+        <div class="schematic-title-wrap">
+          <span class="schematic-title">Schéma électrique</span>
+          <span id="schematicKindTag" class="topo-badge topo-open">Non tracé</span>
+        </div>
+        <div class="schematic-header-actions">
+          <button id="currentFlowBtn" class="mini-btn" type="button" aria-pressed="false" title="Afficher l’animation du sens conventionnel du courant">Courant</button>
+          <button id="schematicToggleBtn" class="mini-btn" type="button" aria-expanded="true" aria-controls="schematicBody">Replier</button>
+        </div>
+      </div>
+      <div id="schematicBody" class="schematic-body">
+        <svg id="schematicSvg" class="schematic-svg" role="img" aria-label="Schéma électrique généré automatiquement depuis la platine"></svg>
+        <div id="schFlowLegend" class="sch-flow-legend" hidden></div>
+        <div id="schematicMsg" class="schematic-msg" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- Travaux pratiques guidés (Cahier 2/5 — #2) -->
+    <section class="sketch-card labs-card" id="labsCard" aria-label="Travaux pratiques guidés" hidden>
+      <div class="labs-header">
+        <div class="labs-title-wrap">
+          <span class="labs-heading">Travaux pratiques</span>
+          <span id="labsProgressBadge" class="topo-badge topo-open">0 / 5 validées</span>
+        </div>
+        <div class="labs-header-actions">
+          <button id="labsResetBtn" class="mini-btn" type="button" title="Réinitialiser les étapes du TP actif">Réinitialiser</button>
+          <button id="labsToggleBtn" class="mini-btn" type="button" aria-expanded="true" aria-controls="labsBody">Replier</button>
+          <button id="labsCloseBtn" class="mini-btn" type="button" aria-label="Fermer les travaux pratiques">✕</button>
+        </div>
+      </div>
+
+      <div id="labsBody" class="labs-body">
+        <div id="labsTabs" class="labs-tabs" role="tablist" aria-label="Choix du travail pratique"></div>
+
+        <div class="labs-meta">
+          <h3 id="labsTitle" class="labs-title"></h3>
+          <p id="labsObjective" class="labs-objective"></p>
+          <div id="labsMaterials" class="labs-materials" aria-label="Matériel nécessaire"></div>
+          <div id="labsLiveNote" class="labs-live-note" hidden></div>
+        </div>
+
+        <ol id="labsSteps" class="labs-steps"></ol>
+
+        <div class="labs-footer">
+          <div class="labs-footer-actions">
+            <button id="labsConclusionBtn" class="mini-btn" type="button">Voir la conclusion</button>
+            <button id="labsReportBtn" class="mini-btn" type="button">Compte rendu / PDF</button>
+          </div>
+          <div id="labsConclusion" class="labs-conclusion" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tableau de mesures & courbe U(I) (Cahier 2/5 — #4) -->
+    <section class="sketch-card measures-card" id="measuresCard" aria-label="Tableau de mesures et courbe U(I)" hidden>
+      <div class="measures-header">
+        <div class="measures-title-wrap">
+          <span class="measures-heading">Tableau de mesures</span>
+          <span id="measuresCountBadge" class="topo-badge topo-open">0 mesure</span>
+        </div>
+        <div class="measures-header-actions">
+          <button id="measuresExportCsvBtn" class="mini-btn" type="button" title="Exporter en CSV (séparateur ;, virgule décimale)" disabled>Export CSV</button>
+          <button id="measuresReportBtn" class="mini-btn" type="button" title="Ouvrir le compte rendu imprimable / PDF">Compte rendu</button>
+          <button id="measuresToggleBtn" class="mini-btn" type="button" aria-expanded="true" aria-controls="measuresBody">Replier</button>
+          <button id="measuresCloseBtn" class="mini-btn" type="button" aria-label="Fermer le tableau de mesures">✕</button>
+        </div>
+      </div>
+
+      <div id="measuresBody" class="measures-body">
+        <div class="measures-add-row">
+          <input id="measureSetInput" class="save-text-input" type="text" maxlength="80" placeholder="Note / valeur réglée (facultatif, ex. 1 kΩ · 6 V)…" aria-label="Valeur réglée pour la mesure" />
+          <button id="measuresAddBtn" class="btn active" type="button">Noter la mesure</button>
+          <button id="measuresClearBtn" class="mini-btn btn-danger" type="button" disabled>Tout effacer</button>
+        </div>
+
+        <div id="measuresClearConfirm" class="saved-inline-confirm" hidden>
+          <span class="saved-confirm-text">Effacer toutes les mesures enregistrées ?</span>
+          <div class="measures-confirm-btns">
+            <button id="measuresClearYesBtn" class="mini-btn btn-danger" type="button">Confirmer</button>
+            <button id="measuresClearNoBtn" class="mini-btn" type="button">Annuler</button>
+          </div>
+        </div>
+
+        <div id="measuresEmpty" class="measures-empty">
+          Aucune mesure enregistrée. Cliquez sur « Noter la mesure » (ici ou sur le multimètre) pour ajouter une ligne et tracer U(I).
+        </div>
+
+        <div id="measuresTableWrap" class="measures-table-wrap" hidden>
+          <table class="measures-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>U (V)</th>
+                <th>I (mA)</th>
+                <th>Valeur réglée</th>
+                <th aria-label="Action"></th>
+              </tr>
+            </thead>
+            <tbody id="measuresTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="measuresChartWrap" class="measures-chart-wrap" aria-label="Courbe U en fonction de I"></div>
+      </div>
+    </section>
+
+    <!-- Modules rapides mobile (sous la platine) -->
+    <div class="quick-modules-panel mobile-only" aria-label="Modules rapides">
+      <div class="quick-modules-grid" id="quickModulesGrid"></div>
+      <button id="allModulesBtn" class="btn all-modules-btn" type="button">Tous les modules</button>
+    </div>
+  </main>
+
+  <!-- Colonne droite : Instruments (340 px sur desktop, onglet Instruments sur mobile) -->
+  <section class="instruments-panel" aria-label="Instruments de mesure">
+    <div class="inst-card" id="psuCard">
+      <div class="inst-header">
+        <span>Alimentation DC / GBF</span>
+        <button id="psuPowerBtn" class="mini-btn active" type="button">ON</button>
+      </div>
+      <div class="mini-btns" id="psuWaveBtns">
+        <button class="mini-btn active" type="button" data-wave="dc">DC</button>
+        <button class="mini-btn adv-only" type="button" data-wave="sine">Sinus</button>
+        <button class="mini-btn adv-only" type="button" data-wave="square">Carré</button>
+        <button class="mini-btn adv-only" type="button" data-wave="triangle">Triangle</button>
+      </div>
+      <div class="inst-controls">
+        <div class="ctrl-row">
+          <span style="min-width:68px" id="psuVoltLabel">Tension</span>
+          <input type="range" id="psuVoltSlider" min="0" max="15" step="0.1" value="9.0" aria-label="Tension d'alimentation" />
+          <strong class="ctrl-val-mono" style="min-width:56px;text-align:right" id="psuVoltVal">9,0 V</strong>
+        </div>
+        <div class="ctrl-row adv-only" id="psuFreqRow" style="display:none">
+          <span style="min-width:68px">Fréquence</span>
+          <input type="range" id="psuFreqSlider" min="1" max="200" step="1" value="25" aria-label="Fréquence GBF" />
+          <strong class="ctrl-val-mono" style="min-width:56px;text-align:right" id="psuFreqVal">25 Hz</strong>
+        </div>
+        <div class="ctrl-row adv-only" id="psuLimitRow">
+          <span style="min-width:68px">Limite I</span>
+          <input type="range" id="psuLimitSlider" min="10" max="1000" step="10" value="1000" aria-label="Limite de courant alimentation" />
+          <strong class="ctrl-val-mono" style="min-width:56px;text-align:right" id="psuLimitVal">1 A</strong>
+        </div>
+        <div class="psu-lim-presets adv-only" role="group" aria-label="Préréglages de limite de courant">
+          <button class="mini-btn" type="button" data-psu-lim="0.02">20 mA</button>
+          <button class="mini-btn" type="button" data-psu-lim="0.1">100 mA</button>
+          <button class="mini-btn active" type="button" data-psu-lim="1">1 A</button>
+        </div>
+        <div class="ctrl-row ctrl-meta">
+          <span>Courant : <strong id="psuCurrentVal" class="ctrl-val-mono" style="font-size:12.5px">0,0 mA</strong></span>
+          <span id="psuLimitBadge" class="psu-mode-badge">CV · 1 A max</span>
+        </div>
+      </div>
+      <div class="jacks-row">
+        <div class="jack-wrap">
+          <span>+V</span>
+          <div class="inst-jack" data-jack="PSU+" title="Sortie + Alimentation"></div>
+        </div>
+        <div class="jack-wrap">
+          <span>GND</span>
+          <div class="inst-jack black" data-jack="PSU-" title="Sortie − / Masse"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inst-card alt" id="dmmCard">
+      <div class="inst-header">
+        <span>Multimètre</span>
+        <button id="dmmBeepBtn" class="mini-btn adv-only" type="button" aria-pressed="false" title="Activer ou couper le bip sonore de continuité">Bip OFF</button>
+      </div>
+      <div class="mini-btns dmm-mode-btns" id="dmmModeBtns">
+        <button class="mini-btn active" type="button" data-mode="VDC">V DC</button>
+        <button class="mini-btn" type="button" data-mode="VAC">V AC</button>
+        <button class="mini-btn" type="button" data-mode="mA">mA</button>
+        <button class="mini-btn" type="button" data-mode="OHM">Ω</button>
+        <button class="mini-btn adv-only" type="button" data-mode="DIODE">Diode</button>
+        <button class="mini-btn adv-only" type="button" data-mode="CONT">Cont</button>
+        <button class="mini-btn adv-only" type="button" data-mode="CAP">Capa</button>
+      </div>
+      <div class="dmm-lcd-grid">
+        <div class="lcd-display">
+          <span class="lcd-mode" id="dmmSub">Réel (10 MΩ)</span>
+          <span class="lcd-val" id="dmmReadout">0,00 V</span>
+        </div>
+        <div class="lcd-ideal" title="Résultat théorique idéal sans résistance interne">
+          <span class="lcd-ideal-tag">Idéal (0 Ω)</span>
+          <span class="lcd-ideal-val" id="dmmIdealReadout">0,00 V</span>
+        </div>
+      </div>
+      <div id="dmmWarn" class="dmm-warn" role="alert" hidden>⚠️ Coupez l’alimentation avant de mesurer en Ω / Continuité / Diode / Capacité.</div>
+      <button id="recordMeasureBtn" class="mini-btn dmm-record-btn" type="button" title="Ajouter (U, I, valeur réglée) au tableau de mesures">Noter la mesure</button>
+      <div class="jacks-row">
+        <div class="jack-wrap">
+          <span>V/Ω/mA</span>
+          <div class="inst-jack" data-jack="DMM+" title="Entrée positive Multimètre"></div>
+        </div>
+        <div class="jack-wrap">
+          <span>COM</span>
+          <div class="inst-jack black" data-jack="DMM-" title="Entrée COM Multimètre"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inst-card" id="scopeCard">
+      <div class="inst-header">
+        <span>Oscilloscope</span>
+        <div class="scope-header-actions">
+          <button id="scopeXyBtn" class="mini-btn adv-only" type="button" aria-pressed="false" title="Basculer entre Y(t) et XY (CH1 en X, CH2 en Y)">Y(t)</button>
+          <button id="scopeRunBtn" class="mini-btn active" type="button">RUN</button>
+        </div>
+      </div>
+      <canvas id="scopeCanvas" class="scope-canvas" width="600" height="220" role="img" aria-label="Tracé des tensions mesurées sur les voies 1 et 2 de l’oscilloscope"></canvas>
+      <div class="scope-stats">
+        <span class="scope-ch1" id="scopeCh1Stat">CH1 0,00 V</span>
+        <span class="scope-ch2" id="scopeCh2Stat">CH2 0,00 V</span>
+      </div>
+      <div class="scope-trig-bar adv-only">
+        <span id="scopeTrigStatus" class="scope-trig-badge is-auto">AUTO</span>
+        <button id="scopeTrigToggle" class="mini-btn" type="button" aria-expanded="false" aria-controls="scopeTrigPanel">Trigger</button>
+        <select id="scopeCurMode" class="select-input scope-cur-select" aria-label="Curseurs de mesure">
+          <option value="off">Curseurs : OFF</option>
+          <option value="time">Temps (t1, t2)</option>
+          <option value="volt">Tension (U1, U2)</option>
+          <option value="both">Temps + Tension</option>
+        </select>
+      </div>
+      <div id="scopeCurReadout" class="scope-cur-readout adv-only" hidden></div>
+      <div id="scopeTrigPanel" class="scope-trig-panel adv-only" hidden>
+        <div class="scope-trig-grid">
+          <label class="scope-trig-field">
+            <span>Source</span>
+            <select id="scopeTrigSrc" class="select-input" aria-label="Source de déclenchement">
+              <option value="ch1">CH1</option>
+              <option value="ch2">CH2</option>
+            </select>
+          </label>
+          <label class="scope-trig-field">
+            <span>Front</span>
+            <select id="scopeTrigEdge" class="select-input" aria-label="Front de déclenchement">
+              <option value="rising">Montant ↗</option>
+              <option value="falling">Descendant ↘</option>
+            </select>
+          </label>
+          <label class="scope-trig-field">
+            <span>Mode</span>
+            <select id="scopeTrigMode" class="select-input" aria-label="Mode de déclenchement">
+              <option value="auto">Auto</option>
+              <option value="normal">Normal</option>
+            </select>
+          </label>
+        </div>
+        <div class="ctrl-row">
+          <span style="min-width:52px">Niveau</span>
+          <input type="range" id="scopeTrigLvl" min="-15" max="15" step="0.5" value="0" aria-label="Niveau de déclenchement" />
+          <strong class="ctrl-val-mono" style="min-width:54px;text-align:right;font-size:12px" id="scopeTrigLvlVal">0,0 V</strong>
+        </div>
+      </div>
+      <table class="scope-measures adv-only" aria-label="Mesures automatiques oscilloscope">
+        <thead>
+          <tr>
+            <th>Voie</th>
+            <th>f</th>
+            <th>T</th>
+            <th>Vpp</th>
+            <th>Moy</th>
+            <th>Eff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th class="scope-ch1">CH1</th>
+            <td id="sm1F">—</td>
+            <td id="sm1T">—</td>
+            <td id="sm1Vpp">0,00 V</td>
+            <td id="sm1Mean">0,00 V</td>
+            <td id="sm1Rms">0,00 V</td>
+          </tr>
+          <tr>
+            <th class="scope-ch2">CH2</th>
+            <td id="sm2F">—</td>
+            <td id="sm2T">—</td>
+            <td id="sm2Vpp">0,00 V</td>
+            <td id="sm2Mean">0,00 V</td>
+            <td id="sm2Rms">0,00 V</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="inst-controls">
+        <div class="ctrl-row">
+          <span style="min-width:56px">Base</span>
+          <input type="range" id="scopeTimeSlider" min="1" max="50" step="1" value="10" aria-label="Base de temps oscilloscope" />
+          <span class="ctrl-val-mono" style="min-width:66px;text-align:right;font-size:12.5px" id="scopeTimeVal">10 ms/d</span>
+        </div>
+        <div class="ctrl-row">
+          <span style="min-width:56px">Calibre</span>
+          <input type="range" id="scopeGainSlider" min="1" max="10" step="1" value="5" aria-label="Calibre vertical oscilloscope" />
+          <span class="ctrl-val-mono" style="min-width:66px;text-align:right;font-size:12.5px" id="scopeGainVal">5 V/div</span>
+        </div>
+      </div>
+      <div class="jacks-row">
+        <div class="jack-wrap">
+          <span class="scope-ch1">CH1</span>
+          <div class="inst-jack yellow" data-jack="OSC_CH1" title="Voie 1"></div>
+        </div>
+        <div class="jack-wrap">
+          <span class="scope-ch2">CH2</span>
+          <div class="inst-jack cyan" data-jack="OSC_CH2" title="Voie 2"></div>
+        </div>
+        <div class="jack-wrap">
+          <span>GND</span>
+          <div class="inst-jack black" data-jack="OSC_GND" title="Masse"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <svg id="cablesSvg" class="cables-svg" aria-hidden="true"></svg>
+</div>
+
+<div id="saveModal" class="sketch-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle" hidden>
+  <div class="sketch-card sketch-modal">
+    <div class="sketch-modal-header">
+      <h2 id="saveModalTitle" class="sketch-modal-title">Mes montages</h2>
+      <button id="saveModalClose" class="mini-btn" type="button" aria-label="Fermer">✕ Fermer</button>
+    </div>
+
+    <div class="save-new-row">
+      <input id="saveNameInput" class="save-text-input" type="text" maxlength="60" placeholder="Nom du montage (ex. Pont diviseur 9 V)…" aria-label="Nom du montage" />
+      <button id="saveNewBtn" class="btn active" type="button">Enregistrer</button>
+    </div>
+    <div id="saveFeedback" class="save-feedback" hidden></div>
+
+    <div class="saved-section-title">Partage &amp; fichiers</div>
+    <div class="share-actions-row">
+      <button id="exportJsonBtn" class="mini-btn" type="button">Exporter .json</button>
+      <button id="importJsonBtn" class="mini-btn" type="button">Importer .json</button>
+      <button id="copyShareLinkBtn" class="mini-btn active" type="button">Lien de partage</button>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+    </div>
+    <div id="shareLinkBox" class="share-link-box" hidden>
+      <input id="shareLinkInput" class="save-text-input share-link-input" type="text" readonly aria-label="Lien de partage du montage" />
+    </div>
+
+    <div class="saved-section-title">Montages enregistrés</div>
+    <div id="savedListContainer" class="saved-list"></div>
+
+    <div class="save-footer-note">
+      Sauvegarde automatique locale active (version 2, compatible v1). Les tampons de l’oscilloscope ne sont pas stockés.
+    </div>
+  </div>
+</div>
+
+<div id="reportModal" class="sketch-modal-backdrop report-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" hidden>
+  <div class="sketch-card sketch-modal report-modal">
+    <div class="sketch-modal-header">
+      <h2 id="reportModalTitle" class="sketch-modal-title">Compte rendu imprimable</h2>
+      <button id="reportModalClose" class="mini-btn" type="button" aria-label="Fermer">✕ Fermer</button>
+    </div>
+
+    <div class="report-controls">
+      <div class="report-field-grid">
+        <label class="report-field">
+          <span>Titre du TP</span>
+          <input id="reportTitleInput" class="save-text-input" type="text" maxlength="100" placeholder="Ex. TP 1 — Loi d’Ohm" />
+        </label>
+        <label class="report-field">
+          <span>Élève</span>
+          <input id="reportStudentInput" class="save-text-input" type="text" maxlength="80" placeholder="Nom et prénom" />
+        </label>
+        <label class="report-field">
+          <span>Classe / Groupe</span>
+          <input id="reportGroupInput" class="save-text-input" type="text" maxlength="40" placeholder="Ex. 2de B" />
+        </label>
+      </div>
+      <label class="report-field">
+        <span>Conclusion de l’élève</span>
+        <textarea id="reportConclusionInput" class="save-text-input report-textarea" rows="3" maxlength="2000" placeholder="Rédigez ici votre observation et votre conclusion…"></textarea>
+      </label>
+    </div>
+
+    <article id="reportPrintSheet" class="report-sheet">
+      <header class="report-sheet-header">
+        <div class="report-sheet-brand">STE-Lab · Platine LEYBOLD STE 576 74</div>
+        <h1 id="reportPreviewTitle" class="report-sheet-title">Compte rendu de TP</h1>
+        <p id="reportPreviewMeta" class="report-sheet-meta"></p>
+      </header>
+
+      <section class="report-section">
+        <h3>1. Schéma électrique</h3>
+        <div id="reportSchematicWrap" class="report-block"></div>
+      </section>
+
+      <section class="report-section">
+        <h3>2. Tableau de mesures</h3>
+        <div id="reportTableWrap" class="report-block"></div>
+      </section>
+
+      <section class="report-section">
+        <h3>3. Courbe caractéristique U(I)</h3>
+        <div id="reportChartWrap" class="report-block"></div>
+      </section>
+
+      <section class="report-section">
+        <h3>4. Conclusion</h3>
+        <p id="reportPreviewConclusion" class="report-conclusion is-empty">Conclusion non encore saisie par l’élève.</p>
+      </section>
+    </article>
+
+    <div class="report-modal-footer">
+      <span class="save-footer-note" style="border-top:none;padding-top:0">Utilisez « Enregistrer au format PDF » dans la fenêtre d’impression du navigateur.</span>
+      <button id="reportPrintBtn" class="btn active" type="button">Imprimer / PDF</button>
+    </div>
+  </div>
+</div>
+
+<aside id="guideCard" class="sketch-card guide-card" role="dialog" aria-labelledby="guideTitle" aria-live="polite" hidden>
+  <div class="guide-top">
+    <span id="guideProgress" class="guide-progress">Étape 1 / 3</span>
+    <button id="guideSkipBtn" class="mini-btn" type="button">Passer</button>
+  </div>
+  <h2 id="guideTitle" class="guide-title">1. Poser un module</h2>
+  <p id="guideBody" class="guide-body">Choisissez un composant (par exemple Lampe 6 V) dans Modules STE, puis touchez une case verte sur la platine pour le poser.</p>
+  <div class="guide-footer">
+    <div id="guideDots" class="guide-dots" aria-hidden="true">
+      <span class="guide-dot is-current"></span>
+      <span class="guide-dot"></span>
+      <span class="guide-dot"></span>
+    </div>
+    <div class="guide-nav">
+      <button id="guidePrevBtn" class="mini-btn" type="button" disabled>Précédent</button>
+      <button id="guideNextBtn" class="btn active" type="button">Suivant</button>
+    </div>
+  </div>
+</aside>
+
+<div id="nodeTooltip" class="node-tooltip"></div>
+<div id="toast" class="toast"></div>
+<script defer src="js/catalog.js?v=29"></script>
+<script defer src="js/solver.js?v=29"></script>
+<script defer src="js/schematic.js?v=29"></script>
+<script defer src="js/storage.js?v=29"></script>
+<script defer src="js/share.js?v=29"></script>
+<script defer src="js/diagnostics.js?v=29"></script>
+<script defer src="js/labs-data.js?v=29"></script>
+<script defer src="js/labs.js?v=29"></script>
+<script defer src="js/measures.js?v=29"></script>
+<script defer src="js/report.js?v=29"></script>
+<script defer src="js/scope.js?v=29"></script>
+<script defer src="js/guide.js?v=29"></script>
+<script defer src="js/app.js?v=29"></script>
+<script>
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
