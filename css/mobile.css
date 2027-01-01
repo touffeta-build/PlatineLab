@@ -379,6 +379,20 @@ body[data-mob-tab="tools"] .workspace {
   min-width: 0;
 }
 
+.insp-num-input,
+.insp-unit-select,
+#inspResApplyBtn,
+#inspLampApplyBtn {
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
+.insp-preset-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
 /* Modules rapides sous la platine */
 .quick-modules-panel {
   display: flex;
@@ -488,9 +502,14 @@ input[type="range"]::-moz-range-thumb {
 }
 
 #currentFlowBtn,
-#schematicToggleBtn {
+#schematicToggleBtn,
+.sch-zoom-group .mini-btn {
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 11px;
+}
+
+.sch-zoom-group {
+  flex: 0 0 auto;
 }
 
 .save-new-row {

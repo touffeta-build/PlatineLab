@@ -22,10 +22,10 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"PlatineLab","alternateName":"STE-Lab","url":"https://platinelab.onrender.com/","description":"Simulateur gratuit de circuits électroniques en ligne : platine STE, résistances, diodes, DEL, multimètre et oscilloscope, sur PC et téléphone.","inLanguage":"fr","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
   </script>
-  <link rel="stylesheet" href="css/fonts.css?v=37" />
-  <link rel="stylesheet" href="css/base.css?v=37" />
-  <link rel="stylesheet" href="css/desktop.css?v=37" media="(min-width: 821px)" id="desktopStylesheet" />
-  <link rel="stylesheet" href="css/mobile.css?v=37" media="(max-width: 820px)" id="mobileStylesheet" />
+  <link rel="stylesheet" href="css/fonts.css?v=40" />
+  <link rel="stylesheet" href="css/base.css?v=40" />
+  <link rel="stylesheet" href="css/desktop.css?v=40" media="(min-width: 821px)" id="desktopStylesheet" />
+  <link rel="stylesheet" href="css/mobile.css?v=40" media="(max-width: 820px)" id="mobileStylesheet" />
   <script>
     (function () {
       try {
@@ -441,7 +441,7 @@
       </svg>
     </span>
     <div>
-      <div class="brand-title">STE-Lab</div>
+      <div class="brand-title">PlatineLab</div>
       <div class="brand-sub">Platine LEYBOLD STE 576 74</div>
     </div>
   </div>
@@ -461,6 +461,7 @@
         <option value="empty">Platine vide</option>
         <option value="divider">Série : Pont diviseur</option>
         <option value="parallel">Dérivation : Parallèle</option>
+        <option value="mixed_r_par">Mixte : R en série avec deux R en parallèle</option>
         <option value="zener">Mixte : Diode Zener ZPD 6.2</option>
         <option value="rectifier">Mixte : Redresseur 470 µF</option>
         <option value="led_pot">Série : DEL + Potentiomètre</option>
@@ -630,12 +631,19 @@
           <span id="schematicKindTag" class="topo-badge topo-open">Non tracé</span>
         </div>
         <div class="schematic-header-actions">
+          <div class="sch-zoom-group" role="group" aria-label="Zoom du schéma électrique">
+            <button id="schZoomOutBtn" class="mini-btn" type="button" title="Réduire le schéma" aria-label="Zoom arrière sur le schéma">−</button>
+            <button id="schZoomResetBtn" class="mini-btn sch-zoom-reset" type="button" title="Réinitialiser le zoom du schéma" aria-label="Réinitialiser le zoom du schéma">100 %</button>
+            <button id="schZoomInBtn" class="mini-btn" type="button" title="Agrandir le schéma" aria-label="Zoom avant sur le schéma">+</button>
+          </div>
           <button id="currentFlowBtn" class="mini-btn" type="button" aria-pressed="false" title="Afficher l’animation du sens conventionnel du courant">Courant</button>
           <button id="schematicToggleBtn" class="mini-btn" type="button" aria-expanded="true" aria-controls="schematicBody">Replier</button>
         </div>
       </div>
       <div id="schematicBody" class="schematic-body">
-        <svg id="schematicSvg" class="schematic-svg" role="img" aria-label="Schéma électrique généré automatiquement depuis la platine"></svg>
+        <div id="schematicScrollWrap" class="schematic-scroll-wrap">
+          <svg id="schematicSvg" class="schematic-svg" role="img" aria-label="Schéma électrique généré automatiquement depuis la platine"></svg>
+        </div>
         <div id="schFlowLegend" class="sch-flow-legend" hidden></div>
         <div id="schematicMsg" class="schematic-msg" style="display:none"></div>
       </div>
@@ -1005,7 +1013,7 @@
 
     <article id="reportPrintSheet" class="report-sheet">
       <header class="report-sheet-header">
-        <div class="report-sheet-brand">STE-Lab · Platine LEYBOLD STE 576 74</div>
+        <div class="report-sheet-brand">PlatineLab · Platine LEYBOLD STE 576 74</div>
         <h1 id="reportPreviewTitle" class="report-sheet-title">Compte rendu de TP</h1>
         <p id="reportPreviewMeta" class="report-sheet-meta"></p>
       </header>
@@ -1059,21 +1067,21 @@
 
 <div id="nodeTooltip" class="node-tooltip"></div>
 <div id="toast" class="toast"></div>
-<script defer src="js/catalog.js?v=37"></script>
-<script defer src="js/theme.js?v=37"></script>
-<script defer src="js/sfx.js?v=37"></script>
-<script defer src="js/solver.js?v=37"></script>
-<script defer src="js/schematic.js?v=37"></script>
-<script defer src="js/storage.js?v=37"></script>
-<script defer src="js/share.js?v=37"></script>
-<script defer src="js/diagnostics.js?v=37"></script>
-<script defer src="js/labs-data.js?v=37"></script>
-<script defer src="js/labs.js?v=37"></script>
-<script defer src="js/measures.js?v=37"></script>
-<script defer src="js/report.js?v=37"></script>
-<script defer src="js/scope.js?v=37"></script>
-<script defer src="js/guide.js?v=37"></script>
-<script defer src="js/app.js?v=37"></script>
+<script defer src="js/catalog.js?v=40"></script>
+<script defer src="js/theme.js?v=40"></script>
+<script defer src="js/sfx.js?v=40"></script>
+<script defer src="js/solver.js?v=40"></script>
+<script defer src="js/schematic.js?v=40"></script>
+<script defer src="js/storage.js?v=40"></script>
+<script defer src="js/share.js?v=40"></script>
+<script defer src="js/diagnostics.js?v=40"></script>
+<script defer src="js/labs-data.js?v=40"></script>
+<script defer src="js/labs.js?v=40"></script>
+<script defer src="js/measures.js?v=40"></script>
+<script defer src="js/report.js?v=40"></script>
+<script defer src="js/scope.js?v=40"></script>
+<script defer src="js/guide.js?v=40"></script>
+<script defer src="js/app.js?v=40"></script>
 <script>
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
     window.addEventListener("load", function () {

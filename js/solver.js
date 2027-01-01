@@ -203,7 +203,10 @@ function getLdrR(mod) {
 }
 
 function getLampR(mod, vAbs) {
-  const rC = mod.spec.rCold || 4, rH = mod.spec.rHot || 20, vN = mod.spec.vNom || 6;
+  const vN = Number.isFinite(mod.spec.vNom) && mod.spec.vNom > 0 ? mod.spec.vNom : 6;
+  const pN = Number.isFinite(mod.spec.power) && mod.spec.power > 0 ? mod.spec.power : 1.8;
+  const rH = Number.isFinite(mod.spec.rHot) && mod.spec.rHot > 0 ? mod.spec.rHot : (vN * vN) / pN;
+  const rC = Number.isFinite(mod.spec.rCold) && mod.spec.rCold > 0 ? mod.spec.rCold : rH / 5;
   return rC + (rH - rC) * Math.min(1, Math.sqrt(Math.max(0, vAbs) / vN));
 }
 

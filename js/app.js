@@ -1339,8 +1339,8 @@ function updateGeometryCache() {
 /* Drag & Drop */
 let dragState = null;
 
-function findBestBridgeSlot(clientX, clientY, ignoreModId = null, spec = null, rot = 0) {
-  const surfRect = boardSurface.getBoundingClientRect();
+function findBestBridgeSlot(clientX, clientY, ignoreModId = null, spec = null, rot = 0, cachedSurfRect = null) {
+  const surfRect = cachedSurfRect || boardSurface.getBoundingClientRect();
   if (clientX < surfRect.left - 24 || clientX > surfRect.right + 24 || clientY < surfRect.top - 24 || clientY > surfRect.bottom + 24) return null;
   const px = clientX - surfRect.left;
   const py = clientY - surfRect.top;
@@ -1388,19 +1388,21 @@ function getSnapKey(snap) {
 function startLibraryDrag(e, spec) {
   e.preventDefault();
   updateGeometryCache();
+  const surfRect = boardSurface.getBoundingClientRect();
   const ghost = createGhostElement(spec, 0);
   ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-  dragState = { mode: "new", spec, rot: 0, ghost, snap: null, lastSnapKey: "", startX: e.clientX, startY: e.clientY, moved: false };
+  dragState = { mode: "new", spec, rot: 0, ghost, snap: null, lastSnapKey: "", surfRect, startX: e.clientX, startY: e.clientY, moved: false };
 }
 
 function startExistingModuleDrag(e, mod) {
   e.preventDefault();
   e.stopPropagation();
   updateGeometryCache();
+  const surfRect = boardSurface.getBoundingClientRect();
   highlightEquipotentialBlock(null);
   const ghost = createGhostElement(mod.spec, mod.rot);
   ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%) rotate(${mod.rot}deg)`;
-  dragState = { mode: "move", mod, rot: mod.rot, ghost, snap: null, lastSnapKey: getSnapKey(mod), startX: e.clientX, startY: e.clientY, moved: false };
+  dragState = { mode: "move", mod, rot: mod.rot, ghost, snap: null, lastSnapKey: getSnapKey(mod), surfRect, startX: e.clientX, startY: e.clientY, moved: false };
 }
 
 function clearSnapHighlights() {
@@ -1427,7 +1429,7 @@ window.addEventListener("pointermove", (e) => {
     }
     clearSnapHighlights();
     const dragSpec = dragState.mode === "move" ? dragState.mod.spec : dragState.spec;
-    const snap = findBestBridgeSlot(x, y, dragState.mode === "move" ? dragState.mod.id : null, dragSpec, dragState.rot);
+    const snap = findBestBridgeSlot(x, y, dragState.mode === "move" ? dragState.mod.id : null, dragSpec, dragState.rot, dragState.surfRect);
     dragState.snap = snap;
     const snapKey = getSnapKey(snap);
     if (dragState.moved && snapKey && snapKey !== dragState.lastSnapKey) {
@@ -1446,7 +1448,18 @@ window.addEventListener("pointermove", (e) => {
   });
 }, { passive: true });
 
+function cancelActiveDrag() {
+  if (_dragMoveRaf) { cancelAnimationFrame(_dragMoveRaf); _dragMoveRaf = 0; }
+  if (!dragState) return;
+  clearSnapHighlights();
+  dragState.ghost.remove();
+  dragState = null;
+}
+
+window.addEventListener("pointercancel", cancelActiveDrag);
+
 window.addEventListener("pointerup", () => {
+  if (_dragMoveRaf) { cancelAnimationFrame(_dragMoveRaf); _dragMoveRaf = 0; }
   if (!dragState) return;
   clearSnapHighlights();
   dragState.ghost.remove();
@@ -1459,7 +1472,7 @@ window.addEventListener("pointerup", () => {
     placeModuleAtSlot(dragState.spec, dragState.snap.sockA, dragState.snap.sockB, dragState.snap.rot, extra);
     renderAvailableSlots();
   } else if (dragState.mode === "new" && dragState.moved && !dragState.snap && _lastDragPt && boardSurface) {
-    const r = boardSurface.getBoundingClientRect();
+    const r = dragState.surfRect || boardSurface.getBoundingClientRect();
     if (_lastDragPt.x >= r.left && _lastDragPt.x <= r.right && _lastDragPt.y >= r.top && _lastDragPt.y <= r.bottom) {
       if (window.STESfx) window.STESfx.play("reject");
     }
@@ -1846,7 +1859,7 @@ function getModuleStateSubText(mod) {
     if ((mod.lastV || 0) > (mod.spec.vf || 0.6)) return { text: `Passante · ${ma} mA`, cls: "state-active" };
     return Math.abs(mod.lastI || 0) > 0.0002 ? { text: `${pct} % · ${ma} mA`, cls: "state-active" } : { text: `${pct} % lumière`, cls: "" };
   }
-  if (t === "lamp") return (mod.lastP || 0) > 0.04 ? { text: "Allumée", cls: "state-active" } : { text: mod.spec.sub, cls: "" };
+  if (t === "lamp") return (mod.lastP || 0) > Math.min(0.04, (mod.spec.power || 1) * 0.05) ? { text: "Allumée", cls: "state-active" } : { text: mod.spec.sub, cls: "" };
   if (t === "buzzer") return Math.abs(mod.lastV || 0) >= 2.0 ? { text: "Actif (bzz)", cls: "state-active" } : { text: mod.spec.sub, cls: "" };
   if (t === "motor") {
     const spin = getMotorSpinInfo(mod);
@@ -1947,7 +1960,13 @@ function renderPlacedModules() {
         `<div class="ste-plate">${getSymbolSvg(specCopy, false)}<div class="ste-plate-text">${mod.spec.label}</div><div class="ste-plate-sub ${subInfo.cls}">${subInfo.text}</div></div>` +
         pinTagsHtml +
         `</div>`;
-      moduleElMap.set(mod.id, { root: el, mod });
+      moduleElMap.set(mod.id, {
+        root: el,
+        mod,
+        subEl: el.querySelector(".ste-plate-sub"),
+        pinTags: Array.from(el.querySelectorAll(".mp-pin-tag[data-pin]")),
+        svgEl: el.querySelector("svg")
+      });
       frag.appendChild(el);
       continue;
     }
@@ -1969,6 +1988,8 @@ function renderPlacedModules() {
     const glow = computeModuleGlow(mod);
     const subInfo = getModuleStateSubText(mod);
     mod._lastLit = glow > 0.08;
+    mod._lastGlowQ = Math.round(glow * 10);
+    mod._lastSubText = subInfo.text;
     mod._lastActive = active;
 
     const el = document.createElement("div");
@@ -1993,7 +2014,13 @@ function renderPlacedModules() {
       mod._lastMotorRpm = spin.rpm;
     }
 
-    moduleElMap.set(mod.id, { root: el, mod });
+    moduleElMap.set(mod.id, {
+      root: el,
+      mod,
+      subEl: el.querySelector(".ste-plate-sub"),
+      pinTags: null,
+      svgEl: null
+    });
     frag.appendChild(el);
   }
   modulesLayer.appendChild(frag);
@@ -2048,7 +2075,7 @@ function getModuleFullName(mod) {
     if (mod.spec.color === "blue") return "DEL bleue";
     return "DEL rouge";
   }
-  if (t === "lamp") return `Lampe ${mod.spec.vNom} V`;
+  if (t === "lamp") return `Lampe ${formatDecimalFr(mod.spec.vNom || 6, 2)} V`;
   if (t === "switch") return "Interrupteur à bascule";
   if (t === "spdt") return "Inverseur SPDT (3 bornes)";
   if (t === "relay") return "Relais électromagnétique 6 V (5 bornes)";
@@ -2113,7 +2140,13 @@ function getModuleValueText(mod) {
   }
   if (t === "zener") return `Vz = ${String(mod.spec.vz || 6.2).replace(".", ",")} V · Vf ≈ ${String(mod.spec.vf || 0.7).replace(".", ",")} V`;
   if (t === "led") return `Seuil Vf ≈ ${String(mod.spec.vf || 1.8).replace(".", ",")} V`;
-  if (t === "lamp") return `${mod.spec.vNom} V · ${String(mod.spec.iNom).replace(".", ",")} A · ${String(mod.spec.power).replace(".", ",")} W`;
+  if (t === "lamp") {
+    const vN = Number.isFinite(mod.spec.vNom) && mod.spec.vNom > 0 ? mod.spec.vNom : 6;
+    const pN = Number.isFinite(mod.spec.power) && mod.spec.power > 0 ? mod.spec.power : 1.8;
+    const rH = Number.isFinite(mod.spec.rHot) && mod.spec.rHot > 0 ? mod.spec.rHot : (vN * vN) / pN;
+    const iN = Number.isFinite(mod.spec.iNom) && mod.spec.iNom > 0 ? mod.spec.iNom : pN / vN;
+    return `${formatDecimalFr(vN, 2)} V · ${formatDecimalFr(pN, 2)} W · ${formatDecimalFr(iN, 2)} A · R = ${formatResistance(rH)}`;
+  }
   if (t === "switch") return mod.closed ? "Contact fermé (R ≈ 0 Ω)" : "Contact ouvert (I = 0 A)";
   if (t === "spdt") return mod.closed ? "Position travail : COM relié à NO" : "Position repos : COM relié à NC";
   if (t === "relay") {
@@ -2135,9 +2168,12 @@ function formatModulePower(p) {
   return Math.abs(val) >= 1 ? fmtFr(val.toFixed(2)) + " W" : fmtFr((val * 1000).toFixed(1)) + " mW";
 }
 
+let _inspRefs = null;
+
 function renderInspector() {
   const mod = state.modules.find(m => m.id === state.selectedModuleId);
   if (!mod) {
+    _inspRefs = null;
     inspectorBar.classList.remove("has-sheet");
     inspectorBar.innerHTML = `<span class="insp-placeholder">Sélectionnez un composant sur la platine ou le schéma pour afficher sa fiche.</span>`;
     if (window.STESchematic) window.STESchematic.syncSelection();
@@ -2191,6 +2227,59 @@ function renderInspector() {
       `</div>`;
   } else if (mod.spec.type === "buzzer") {
     toggleBtn = `<button id="inspBuzzerSoundBtn" type="button" class="mini-btn${_buzzerAudio.enabled ? " active" : ""}">${_buzzerAudio.enabled ? "Couper le son" : "Activer le son"}</button>`;
+  } else if (mod.spec.type === "resistor") {
+    const curR = Number.isFinite(mod.spec.value) && mod.spec.value > 0 ? mod.spec.value : 1000;
+    const curUnit = curR >= 1e6 ? 1e6 : (curR >= 1e3 ? 1e3 : 1);
+    const curDisp = formatDecimalFr(curR / curUnit, 2);
+    const resPresets = [
+      { v: 10, lbl: "10 Ω" },
+      { v: 47, lbl: "47 Ω" },
+      { v: 100, lbl: "100 Ω" },
+      { v: 220, lbl: "220 Ω" },
+      { v: 470, lbl: "470 Ω" },
+      { v: 1000, lbl: "1 kΩ" },
+      { v: 4700, lbl: "4,7 kΩ" },
+      { v: 10000, lbl: "10 kΩ" },
+      { v: 100000, lbl: "100 kΩ" }
+    ];
+    extraCtrl =
+      `<div class="insp-editor" id="inspResEditor">` +
+        `<div class="insp-editor-row">` +
+          `<label class="insp-editor-label" for="inspResInput">Valeur :</label>` +
+          `<input type="text" inputmode="decimal" id="inspResInput" class="insp-num-input" value="${curDisp}" aria-label="Valeur de la résistance" />` +
+          `<select id="inspResUnit" class="insp-unit-select" aria-label="Unité de la résistance">` +
+            `<option value="1"${curUnit === 1 ? " selected" : ""}>Ω</option>` +
+            `<option value="1000"${curUnit === 1e3 ? " selected" : ""}>kΩ</option>` +
+            `<option value="1000000"${curUnit === 1e6 ? " selected" : ""}>MΩ</option>` +
+          `</select>` +
+          `<button id="inspResApplyBtn" type="button" class="mini-btn active">Appliquer</button>` +
+          `<span class="insp-derived-note">1 Ω à 10 MΩ · virgule acceptée</span>` +
+        `</div>` +
+        `<div class="insp-preset-row" role="group" aria-label="Raccourcis de résistance">` +
+          resPresets.map(p => `<button type="button" class="insp-preset-chip${Math.abs(curR - p.v) < 0.01 ? " active" : ""}" data-res-preset="${p.v}">${p.lbl}</button>`).join("") +
+        `</div>` +
+        `<div id="inspEditError" class="insp-edit-error" role="alert" hidden></div>` +
+      `</div>`;
+  } else if (mod.spec.type === "lamp") {
+    const vN = Number.isFinite(mod.spec.vNom) && mod.spec.vNom > 0 ? mod.spec.vNom : 6;
+    const pN = Number.isFinite(mod.spec.power) && mod.spec.power > 0 ? mod.spec.power : 1.8;
+    const d = buildLampDerived(vN, pN, true);
+    const is6 = Math.abs(vN - 6) < 0.01 && Math.abs(pN - 1.8) < 0.01;
+    const is12 = Math.abs(vN - 12) < 0.01 && Math.abs(pN - 1.2) < 0.01;
+    extraCtrl =
+      `<div class="insp-editor" id="inspLampEditor">` +
+        `<div class="insp-editor-row">` +
+          `<label class="insp-field-inline" for="inspLampVInput">U nom <input type="text" inputmode="decimal" id="inspLampVInput" class="insp-num-input is-short" value="${formatDecimalFr(vN, 2)}" aria-label="Tension nominale de la lampe en volts" /> V</label>` +
+          `<label class="insp-field-inline" for="inspLampPInput">P nom <input type="text" inputmode="decimal" id="inspLampPInput" class="insp-num-input is-short" value="${formatDecimalFr(pN, 2)}" aria-label="Puissance nominale de la lampe en watts" /> W</label>` +
+          `<button id="inspLampApplyBtn" type="button" class="mini-btn active">Appliquer</button>` +
+          `<div class="insp-preset-row" role="group" aria-label="Préréglages de lampe">` +
+            `<button type="button" class="insp-preset-chip${is6 ? " active" : ""}" data-lamp-v="6" data-lamp-p="1.8">6 V</button>` +
+            `<button type="button" class="insp-preset-chip${is12 ? " active" : ""}" data-lamp-v="12" data-lamp-p="1.2">12 V</button>` +
+          `</div>` +
+        `</div>` +
+        `<div id="inspLampDerived" class="insp-derived-note">R = U²/P = ${formatResistance(d.rHot)} · I nom = ${formatDecimalFr(d.iNom, 2)} A · Surcharge &gt; ${formatDecimalFr(d.power * 1.4, 2)} W</div>` +
+        `<div id="inspEditError" class="insp-edit-error" role="alert" hidden></div>` +
+      `</div>`;
   } else if (mod.spec.type === "fuse") {
     extraCtrl = mod.blown
       ? `<span class="badge-err">Fusible grillé</span> <button id="inspFuseBtn" type="button" class="mini-btn active">Remplacer</button>`
@@ -2347,6 +2436,123 @@ function renderInspector() {
       renderInspector();
     };
   }
+  const resInput = document.getElementById("inspResInput");
+  const resUnit = document.getElementById("inspResUnit");
+  const resApplyBtn = document.getElementById("inspResApplyBtn");
+  const editErrEl = document.getElementById("inspEditError");
+  const showEditError = (msg) => {
+    if (!editErrEl) return;
+    editErrEl.textContent = msg;
+    editErrEl.hidden = false;
+  };
+  const applyResistorValue = (ohms) => {
+    if (!Number.isFinite(ohms) || ohms < 1 || ohms > 10000000) {
+      showEditError("Valeur invalide : saisissez une résistance entre 1 Ω et 10 MΩ.");
+      return false;
+    }
+    const cleanVal = Number(ohms.toFixed(2));
+    const pNow = Number.isFinite(mod.spec.power) && mod.spec.power > 0 ? mod.spec.power : (cleanVal >= 22000 ? 0.5 : 2);
+    mod.spec = {
+      ...mod.spec,
+      value: cleanVal,
+      label: formatResistance(cleanVal),
+      sub: formatDecimalFr(pNow, 2) + " W",
+      power: pNow
+    };
+    markTopologyDirty();
+    if (typeof stepSimulation === "function") stepSimulation(0);
+    renderPlacedModules();
+    renderInspector();
+    if (window.STESfx) window.STESfx.play("click");
+    commitHistory("modifier résistance");
+    return true;
+  };
+  if (resInput && resUnit && resApplyBtn) {
+    const submitRes = () => {
+      const n = parseFrNumber(resInput.value);
+      const mult = Number(resUnit.value) || 1;
+      if (!Number.isFinite(n) || n <= 0) {
+        showEditError("Valeur invalide : utilisez un nombre positif (virgule ou point accepté), entre 1 Ω et 10 MΩ.");
+        return;
+      }
+      applyResistorValue(n * mult);
+    };
+    resApplyBtn.onclick = submitRes;
+    resInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitRes(); }
+    });
+    resInput.addEventListener("input", () => { if (editErrEl) editErrEl.hidden = true; });
+    const resPresetBtns = inspectorBar.querySelectorAll("[data-res-preset]");
+    for (let i = 0; i < resPresetBtns.length; i++) {
+      resPresetBtns[i].onclick = () => applyResistorValue(Number(resPresetBtns[i].dataset.resPreset));
+    }
+  }
+
+  const lampVInput = document.getElementById("inspLampVInput");
+  const lampPInput = document.getElementById("inspLampPInput");
+  const lampApplyBtn = document.getElementById("inspLampApplyBtn");
+  const applyLampValues = (vRaw, pRaw) => {
+    if (!Number.isFinite(vRaw) || vRaw < 1.5 || vRaw > 24) {
+      showEditError("Tension nominale invalide : saisissez une valeur entre 1,5 V et 24 V.");
+      return false;
+    }
+    if (!Number.isFinite(pRaw) || pRaw < 0.1 || pRaw > 10) {
+      showEditError("Puissance nominale invalide : saisissez une valeur entre 0,1 W et 10 W.");
+      return false;
+    }
+    const d = buildLampDerived(vRaw, pRaw, true);
+    mod.spec = {
+      ...mod.spec,
+      vNom: d.vNom,
+      power: d.power,
+      iNom: d.iNom,
+      rHot: d.rHot,
+      rCold: d.rCold,
+      label: d.label,
+      sub: d.sub
+    };
+    markTopologyDirty();
+    if (typeof stepSimulation === "function") stepSimulation(0);
+    renderPlacedModules();
+    renderInspector();
+    if (window.STESfx) window.STESfx.play("click");
+    commitHistory("modifier lampe");
+    return true;
+  };
+  if (lampVInput && lampPInput && lampApplyBtn) {
+    const submitLamp = () => {
+      const vN = parseFrNumber(lampVInput.value);
+      const pN = parseFrNumber(lampPInput.value);
+      applyLampValues(vN, pN);
+    };
+    const updateLampPreview = () => {
+      const derEl = document.getElementById("inspLampDerived");
+      if (!derEl) return;
+      const vN = parseFrNumber(lampVInput.value);
+      const pN = parseFrNumber(lampPInput.value);
+      if (Number.isFinite(vN) && vN >= 1.5 && vN <= 24 && Number.isFinite(pN) && pN >= 0.1 && pN <= 10) {
+        const d = buildLampDerived(vN, pN, true);
+        derEl.textContent = `R = U²/P = ${formatResistance(d.rHot)} · I nom = ${formatDecimalFr(d.iNom, 2)} A · Surcharge > ${formatDecimalFr(d.power * 1.4, 2)} W`;
+      }
+    };
+    lampApplyBtn.onclick = submitLamp;
+    lampVInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitLamp(); }
+    });
+    lampPInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitLamp(); }
+    });
+    lampVInput.addEventListener("input", () => { if (editErrEl) editErrEl.hidden = true; updateLampPreview(); });
+    lampPInput.addEventListener("input", () => { if (editErrEl) editErrEl.hidden = true; updateLampPreview(); });
+    const lampPresetBtns = inspectorBar.querySelectorAll("[data-lamp-v]");
+    for (let i = 0; i < lampPresetBtns.length; i++) {
+      lampPresetBtns[i].onclick = () => applyLampValues(
+        Number(lampPresetBtns[i].dataset.lampV),
+        Number(lampPresetBtns[i].dataset.lampP)
+      );
+    }
+  }
+
   const fuseBtn = document.getElementById("inspFuseBtn");
   if (fuseBtn) {
     fuseBtn.onclick = () => {
@@ -2359,6 +2565,24 @@ function renderInspector() {
       commitHistory("remplacer fusible");
     };
   }
+  const pinGridEl = document.getElementById("inspPinGrid");
+  _inspRefs = {
+    modId: mod.id,
+    vEl: document.getElementById("inspVoltCell"),
+    iEl: document.getElementById("inspCurrCell"),
+    pEl: document.getElementById("inspPowCell"),
+    pCard: document.getElementById("inspPowCard"),
+    stEl: document.getElementById("inspStateBadge"),
+    symEl: document.getElementById("inspSymbolBox"),
+    valEl: document.getElementById("inspValText"),
+    pinChips: pinGridEl ? Array.from(pinGridEl.querySelectorAll(".insp-pin-chip[data-pin]")) : null,
+    lastV: "",
+    lastI: "",
+    lastP: "",
+    lastVal: "",
+    lastGlowQ: Math.round(computeModuleGlow(mod) * 10),
+    lastOv: !!mod.overloaded
+  };
   if (window.STESchematic) window.STESchematic.syncSelection();
 }
 
@@ -2910,7 +3134,7 @@ let lastTickTs = 0;
 let shouldKeepAnimating = false;
 
 function tick(now = 0) {
-  const minFrameMs = window.__STE_IS_MOBILE ? 33 : 16;
+  const minFrameMs = 15;
   if (!document.hidden && (now - lastTickTs >= minFrameMs)) {
     lastTickTs = now;
     const isDc = !state.psu.on || state.psu.wave === "dc";
@@ -2971,7 +3195,6 @@ function tick(now = 0) {
         state.domCache.psuLim = limTxt;
         psuLimitBadge.textContent = limTxt;
         psuLimitBadge.classList.toggle("is-cc", !!state.psu.limiting);
-        psuLimitBadge.style.color = state.psu.limiting ? "#B91C1C" : "#15803D";
         syncPsuActiveVisibility();
       }
 
@@ -2995,10 +3218,11 @@ function tick(now = 0) {
             mod._lastMotorRpm = spin.rpm;
             mod._lastActive = active;
             entry.root.innerHTML = buildModuleVisualHtml(mod.spec, mod.rot, mod.closed, computeModuleGlow(mod), mod.blown, getModuleStateSubText(mod), !!mod.overloaded);
+            entry.subEl = entry.root.querySelector(".ste-plate-sub");
           }
         } else if (mod.spec.type === "bridge" || mod.spec.type === "npn" || mod.spec.type === "pnp" || mod.spec.type === "relay" || mod.spec.type === "mosfet" || mod.spec.type === "transformer" || mod.spec.type === "opamp" || mod.spec.type === "ne555") {
           const isRel = mod.spec.type === "relay";
-          const subEl = entry.root.querySelector(".ste-plate-sub");
+          const subEl = entry.subEl;
           const subInfo = getModuleStateSubText(mod);
           if (subEl && subEl.textContent !== subInfo.text) {
             subEl.textContent = subInfo.text;
@@ -3006,87 +3230,99 @@ function tick(now = 0) {
           }
           if (active !== mod._lastActive) {
             mod._lastActive = active;
-            const svgEl = entry.root.querySelector("svg");
-            if (svgEl) svgEl.outerHTML = getSymbolSvg({ ...mod.spec, closed: isRel ? !!mod.energized : mod.closed, glow: computeModuleGlow(mod), overloaded: !!mod.overloaded }, false);
+            if (entry.svgEl) {
+              entry.svgEl.outerHTML = getSymbolSvg({ ...mod.spec, closed: isRel ? !!mod.energized : mod.closed, glow: computeModuleGlow(mod), overloaded: !!mod.overloaded }, false);
+              entry.svgEl = entry.root.querySelector("svg");
+            }
           }
-          const tags = entry.root.querySelectorAll(".mp-pin-tag[data-pin]");
-          for (let p = 0; p < tags.length; p++) {
-            const pn = tags[p].dataset.pin;
-            const isActPin = mod.spec.type === "bridge"
-              ? (active && (pn === "+" || pn === "−" || (mod.lastPinI && Math.abs(mod.lastPinI[pn] || 0) > 1e-4)))
-              : (isRel
-                ? ((pn === "C1" || pn === "C2") ? Math.abs(mod.lastCoilV || 0) >= 0.5 : (pn === "COM" || pn === (mod.energized ? "NO" : "NC")))
-                : (mod.spec.type === "opamp"
-                  ? (active && (pn === "OUT" || pn === "V+" || pn === "V−"))
-                  : (mod.spec.type === "ne555"
-                    ? (mod.powered && (pn === "VCC" || pn === "GND" || (pn === "OUT" && mod.ffQ) || (pn === "DIS" && !mod.ffQ)))
-                    : active)));
-            tags[p].classList.toggle("is-active-pin", !!isActPin);
+          const tags = entry.pinTags;
+          if (tags) {
+            for (let p = 0; p < tags.length; p++) {
+              const pn = tags[p].dataset.pin;
+              const isActPin = mod.spec.type === "bridge"
+                ? (active && (pn === "+" || pn === "−" || (mod.lastPinI && Math.abs(mod.lastPinI[pn] || 0) > 1e-4)))
+                : (isRel
+                  ? ((pn === "C1" || pn === "C2") ? Math.abs(mod.lastCoilV || 0) >= 0.5 : (pn === "COM" || pn === (mod.energized ? "NO" : "NC")))
+                  : (mod.spec.type === "opamp"
+                    ? (active && (pn === "OUT" || pn === "V+" || pn === "V−"))
+                    : (mod.spec.type === "ne555"
+                      ? (mod.powered && (pn === "VCC" || pn === "GND" || (pn === "OUT" && mod.ffQ) || (pn === "DIS" && !mod.ffQ)))
+                      : active)));
+              tags[p].classList.toggle("is-active-pin", !!isActPin);
+            }
           }
         } else if (mod.spec.type === "led" || mod.spec.type === "lamp" || mod.spec.type === "buzzer" || mod.spec.type === "photodiode") {
           const glow = computeModuleGlow(mod);
           const lit = glow > 0.08;
-          if (lit !== mod._lastLit || active !== mod._lastActive || mod.spec.type === "photodiode") {
+          const glowQ = Math.round(glow * 10);
+          const subInfo = getModuleStateSubText(mod);
+          const ov = !!mod.overloaded;
+          if (lit !== mod._lastLit || active !== mod._lastActive || glowQ !== mod._lastGlowQ || subInfo.text !== mod._lastSubText || ov !== mod._lastOv) {
             mod._lastLit = lit;
             mod._lastActive = active;
-            entry.root.innerHTML = buildModuleVisualHtml(mod.spec, mod.rot, mod.closed, glow, mod.blown, getModuleStateSubText(mod), !!mod.overloaded);
+            mod._lastGlowQ = glowQ;
+            mod._lastSubText = subInfo.text;
+            mod._lastOv = ov;
+            entry.root.innerHTML = buildModuleVisualHtml(mod.spec, mod.rot, mod.closed, glow, mod.blown, subInfo, ov);
+            entry.subEl = entry.root.querySelector(".ste-plate-sub");
           }
         }
       }
       syncBuzzerAudio();
       syncContinuityBeep();
 
-      if (state.selectedModuleId) {
+      if (state.selectedModuleId && _inspRefs && _inspRefs.modId === state.selectedModuleId) {
         const mod = state.modules.find(m => m.id === state.selectedModuleId);
         if (mod) {
-          const vEl = document.getElementById("inspVoltCell");
-          const iEl = document.getElementById("inspCurrCell");
-          const pEl = document.getElementById("inspPowCell");
-          const pCard = document.getElementById("inspPowCard");
-          const stEl = document.getElementById("inspStateBadge");
-          const symEl = document.getElementById("inspSymbolBox");
-          const valEl = document.getElementById("inspValText");
-          if (vEl) vEl.textContent = fmtFr((mod.lastV || 0).toFixed(2)) + " V";
-          if (iEl) iEl.textContent = formatModuleCurrent(mod.lastI);
-          if (pEl) pEl.textContent = formatModulePower(mod.lastP);
-          if (pCard) pCard.classList.toggle("is-fault", !!mod.overloaded);
-          if (isMultiPinSpec(mod.spec) && mod.lastPinV) {
-            const pinGrid = document.getElementById("inspPinGrid");
-            if (pinGrid) {
-              const chips = pinGrid.querySelectorAll(".insp-pin-chip[data-pin]");
-              for (let c = 0; c < chips.length; c++) {
-                const pn = chips[c].dataset.pin;
-                if (Number.isFinite(mod.lastPinV[pn])) chips[c].textContent = `${pn} : ${fmtFr(mod.lastPinV[pn].toFixed(2))} V`;
-                if (mod.spec.type === "relay") {
-                  const isAct = (pn === "C1" || pn === "C2") ? Math.abs(mod.lastCoilV || 0) >= 0.5 : (pn === "COM" || pn === (mod.energized ? "NO" : "NC"));
-                  chips[c].classList.toggle("is-active", !!isAct);
-                }
+          const r = _inspRefs;
+          const vStr = fmtFr((mod.lastV || 0).toFixed(2)) + " V";
+          const iStr = formatModuleCurrent(mod.lastI);
+          const pStr = formatModulePower(mod.lastP);
+          if (r.vEl && vStr !== r.lastV) { r.lastV = vStr; r.vEl.textContent = vStr; }
+          if (r.iEl && iStr !== r.lastI) { r.lastI = iStr; r.iEl.textContent = iStr; }
+          if (r.pEl && pStr !== r.lastP) { r.lastP = pStr; r.pEl.textContent = pStr; }
+          const ovNow = !!mod.overloaded;
+          if (r.pCard && ovNow !== r.lastOv) { r.lastOv = ovNow; r.pCard.classList.toggle("is-fault", ovNow); }
+          if (r.pinChips && mod.lastPinV) {
+            const chips = r.pinChips;
+            for (let c = 0; c < chips.length; c++) {
+              const pn = chips[c].dataset.pin;
+              if (Number.isFinite(mod.lastPinV[pn])) {
+                const pTxt = `${pn} : ${fmtFr(mod.lastPinV[pn].toFixed(2))} V`;
+                if (chips[c].textContent !== pTxt) chips[c].textContent = pTxt;
+              }
+              if (mod.spec.type === "relay") {
+                const isAct = (pn === "C1" || pn === "C2") ? Math.abs(mod.lastCoilV || 0) >= 0.5 : (pn === "COM" || pn === (mod.energized ? "NO" : "NC"));
+                chips[c].classList.toggle("is-active", !!isAct);
               }
             }
           }
-          if ((mod.spec.type === "bridge" || mod.spec.type === "npn" || mod.spec.type === "pnp" || mod.spec.type === "relay" || mod.spec.type === "mosfet" || mod.spec.type === "transformer" || mod.spec.type === "opamp" || mod.spec.type === "ne555") && valEl) {
-            valEl.textContent = getModuleValueText(mod);
+          if ((mod.spec.type === "bridge" || mod.spec.type === "npn" || mod.spec.type === "pnp" || mod.spec.type === "relay" || mod.spec.type === "mosfet" || mod.spec.type === "transformer" || mod.spec.type === "opamp" || mod.spec.type === "ne555" || mod.spec.type === "motor") && r.valEl) {
+            const nextVal = getModuleValueText(mod);
+            if (nextVal !== r.lastVal) { r.lastVal = nextVal; r.valEl.textContent = nextVal; }
           }
-          if (mod.spec.type === "motor") {
-            if (valEl) valEl.textContent = getModuleValueText(mod);
-            if (symEl) {
-              const spin = getMotorSpinInfo(mod);
-              symEl.classList.toggle("motor-fwd", spin.dir > 0);
-              symEl.classList.toggle("motor-rev", spin.dir < 0);
-              if (spin.dir !== 0) symEl.style.setProperty("--motor-dur", spin.dur + "s");
-              else symEl.style.removeProperty("--motor-dur");
-            }
+          if (mod.spec.type === "motor" && r.symEl) {
+            const spin = getMotorSpinInfo(mod);
+            r.symEl.classList.toggle("motor-fwd", spin.dir > 0);
+            r.symEl.classList.toggle("motor-rev", spin.dir < 0);
+            if (spin.dir !== 0) r.symEl.style.setProperty("--motor-dur", spin.dur + "s");
+            else r.symEl.style.removeProperty("--motor-dur");
           }
-          if (stEl) {
+          if (r.stEl) {
             const isActive = isModuleActiveState(mod);
-            const isFault = !!mod.blown || !!mod.overloaded;
-            const nextLabel = mod.blown ? "Grillé" : (mod.overloaded ? "Surcharge" : (isActive ? "Actif" : "Repos"));
-            if (stEl.textContent !== nextLabel) {
-              stEl.textContent = nextLabel;
-              stEl.className = "insp-state-chip" + (isFault ? " is-fault" : (isActive ? " is-active" : ""));
-              if (symEl && (mod.spec.type === "led" || mod.spec.type === "lamp" || mod.spec.type === "buzzer" || mod.spec.type === "photodiode" || mod.spec.type === "motor" || mod.spec.type === "fuse" || mod.spec.type === "bridge" || mod.spec.type === "npn" || mod.spec.type === "pnp" || mod.spec.type === "relay" || mod.spec.type === "mosfet" || mod.spec.type === "transformer" || mod.spec.type === "opamp" || mod.spec.type === "ne555")) {
-                symEl.innerHTML = getSymbolSvg({ ...mod.spec, closed: mod.spec.type === "relay" ? !!mod.energized : mod.closed, glow: computeModuleGlow(mod), blown: !!mod.blown, overloaded: !!mod.overloaded }, false);
-              }
+            const isFault = !!mod.blown || ovNow;
+            const nextLabel = mod.blown ? "Grillé" : (ovNow ? "Surcharge" : (isActive ? "Actif" : "Repos"));
+            const glowNow = computeModuleGlow(mod);
+            const glowQ = Math.round(glowNow * 10);
+            const stateChanged = r.stEl.textContent !== nextLabel;
+            const glowChanged = (mod.spec.type === "lamp" || mod.spec.type === "led") && glowQ !== r.lastGlowQ;
+            if (stateChanged) {
+              r.stEl.textContent = nextLabel;
+              r.stEl.className = "insp-state-chip" + (isFault ? " is-fault" : (isActive ? " is-active" : ""));
+            }
+            if ((stateChanged || glowChanged) && r.symEl && (mod.spec.type === "led" || mod.spec.type === "lamp" || mod.spec.type === "buzzer" || mod.spec.type === "photodiode" || mod.spec.type === "motor" || mod.spec.type === "fuse" || mod.spec.type === "bridge" || mod.spec.type === "npn" || mod.spec.type === "pnp" || mod.spec.type === "relay" || mod.spec.type === "mosfet" || mod.spec.type === "transformer" || mod.spec.type === "opamp" || mod.spec.type === "ne555")) {
+              r.lastGlowQ = glowQ;
+              r.symEl.innerHTML = getSymbolSvg({ ...mod.spec, closed: mod.spec.type === "relay" ? !!mod.energized : mod.closed, glow: glowNow, blown: !!mod.blown, overloaded: ovNow }, false);
             }
           }
         }
@@ -3389,6 +3625,15 @@ function loadPreset(name, recordHistory = true) {
     addCable("J:PSU-", "S:8:0:1", "black");
     addCable("J:DMM+", "S:7:0:2", "red");
     addCable("J:DMM-", "S:8:0:2", "black");
+  } else if (name === "mixed_r_par") {
+    state.psu.on = true; state.psu.wave = "dc"; state.psu.voltage = 9.0;
+    addMod({ type: "resistor", label: "100 Ω", sub: "2 W", value: 100, power: 2 }, "S:7:1:2", "S:8:1:0", 0);
+    addMod({ type: "resistor", label: "470 Ω", sub: "2 W", value: 470, power: 2 }, "S:8:1:2", "S:9:1:0", 0);
+    addMod({ type: "resistor", label: "1 kΩ", sub: "2 W", value: 1000, power: 2 }, "S:8:2:2", "S:9:2:0", 0);
+    addCable("J:PSU+", "S:7:0:1", "red");
+    addCable("J:PSU-", "S:9:0:1", "black");
+    addCable("J:DMM+", "S:8:0:1", "red");
+    addCable("J:DMM-", "S:9:0:2", "black");
   } else if (name === "zener") {
     state.psu.on = true; state.psu.wave = "dc"; state.psu.voltage = 12.0;
     addMod({ type: "resistor", label: "470 Ω", sub: "2 W", value: 470, power: 2 }, "S:7:1:2", "S:8:1:0", 0);

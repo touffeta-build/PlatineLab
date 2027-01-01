@@ -1156,6 +1156,128 @@ header {
   max-width: 180px;
 }
 
+/* Éditeurs de valeurs (Résistance & Lampe) dans la fiche composant */
+.insp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px dashed var(--grid-line);
+}
+
+.insp-editor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insp-editor-label {
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.insp-field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.insp-num-input {
+  width: 84px;
+  padding: 4px 7px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-mod);
+  outline: none;
+}
+
+.insp-num-input.is-short {
+  width: 64px;
+}
+
+.insp-num-input:focus {
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px var(--cobalt-soft);
+}
+
+.insp-unit-select {
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-mod);
+  cursor: pointer;
+}
+
+.insp-preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.insp-preset-chip {
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.insp-preset-chip:hover {
+  border-color: var(--cobalt);
+  color: var(--cobalt-dark);
+  background: var(--cobalt-soft);
+}
+
+.insp-preset-chip.active {
+  background: var(--cobalt);
+  border-color: var(--ink);
+  color: #FFFEFB;
+}
+
+.insp-derived-note {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.insp-edit-error {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: #B91C1C;
+  background: var(--alert-bg);
+  border: 1.5px solid var(--alert);
+  border-radius: var(--radius-mod);
+  padding: 4px 8px;
+}
+
+.insp-edit-error[hidden] {
+  display: none;
+}
+
 /* Schéma électrique automatique (cahier froissé, encre noire, surlignage cobalt) */
 .schematic-card {
   padding: 9px 13px 11px;
@@ -1190,29 +1312,57 @@ header {
 
 .schematic-body {
   width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  min-width: 0;
 }
 
 .schematic-body[hidden] {
   display: none;
 }
 
-.schematic-svg {
+.schematic-scroll-wrap {
   width: 100%;
-  height: auto;
-  max-height: 230px;
-  display: block;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: 400px;
+  scrollbar-width: thin;
   background: var(--sheet);
   border: 1.5px dashed var(--grid-line);
   border-radius: 8px;
+}
+
+.schematic-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }
 
 .schematic-header-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sch-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sch-zoom-group .mini-btn {
+  min-width: 28px;
+  padding: 3px 7px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.15;
+}
+
+.sch-zoom-reset {
+  min-width: 48px !important;
+  text-align: center;
 }
 
 .sch-flow-layer {
@@ -1385,6 +1535,26 @@ header {
   font-size: 10.5px;
   font-weight: 700;
   pointer-events: none;
+}
+
+.sch-pol-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.sch-pol-tag.is-pos {
+  fill: #E5484D;
+}
+
+.sch-pol-tag.is-neg {
+  fill: #1B1B1F;
+}
+
+.sch-graph-bg {
+  fill: #FFFEFB;
+  opacity: 0.92;
 }
 
 /* Schéma fonctionnel multi-bornes (Lot C) */
@@ -2619,6 +2789,7 @@ input[type="range"]::-moz-range-thumb {
 .motor-rotor {
   transform-box: view-box;
   transform-origin: 23px 12px;
+  will-change: transform;
 }
 
 .motor-fwd .motor-rotor {
@@ -3412,6 +3583,39 @@ html[data-theme="dark"] .labs-hint-box {
   color: #FDE68A;
 }
 
+html[data-theme="dark"] .insp-edit-error {
+  color: #FCA5A5;
+}
+
+html[data-theme="dark"] .insp-preset-chip:hover {
+  color: #93C5FD;
+  border-color: var(--cobalt);
+}
+
+html[data-theme="dark"] .insp-preset-chip.active {
+  background: var(--cobalt);
+  color: #0B1220;
+  border-color: #E2E8F0;
+}
+
+html[data-theme="dark"] .psu-mode-badge {
+  color: #86EFAC;
+}
+
+html[data-theme="dark"] .psu-mode-badge.is-cc {
+  color: #FCA5A5;
+}
+
+html[data-theme="dark"] .sch-flow-legend {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .mp-pin-tag.is-active-pin {
+  background: #DBEAFE;
+  color: #1E40AF;
+  border-color: #2563EB;
+}
+
 html[data-theme="dark"] .scope-trig-badge.is-trig {
   background: rgba(52, 211, 153, 0.2);
   border-color: var(--ok);
@@ -3419,11 +3623,30 @@ html[data-theme="dark"] .scope-trig-badge.is-trig {
 }
 
 /* Schéma électrique et graphique U(I) sur papier clair #F1EFE8 pour préserver les symboles IEC noirs */
-html[data-theme="dark"] .schematic-svg {
+html[data-theme="dark"] .schematic-scroll-wrap {
   background: #F1EFE8;
   color: #1B1B1F;
   border: 2px solid #000000;
   border-radius: 8px;
+}
+
+html[data-theme="dark"] .schematic-svg {
+  background: transparent;
+  color: #1B1B1F;
+  border: none;
+}
+
+html[data-theme="dark"] .sch-graph-bg {
+  fill: #F1EFE8;
+}
+
+html[data-theme="dark"] .sch-label,
+html[data-theme="dark"] .sch-psu-val {
+  fill: #1B1B1F;
+}
+
+html[data-theme="dark"] .sch-volt {
+  fill: #1E40AF;
 }
 
 html[data-theme="dark"] .measures-chart-wrap {

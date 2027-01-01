@@ -77,10 +77,44 @@ const MODULE_GROUPS = [
   }
 ];
 
+function formatDecimalFr(num, maxDecimals = 2) {
+  if (!Number.isFinite(num)) return "0";
+  const rounded = Number(num.toFixed(maxDecimals));
+  return String(rounded).replace(".", ",");
+}
+
+function parseFrNumber(raw) {
+  if (typeof raw !== "string" && typeof raw !== "number") return NaN;
+  const cleaned = String(raw).trim().replace(/\s+/g, "").replace(",", ".");
+  if (!cleaned || !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(cleaned)) return NaN;
+  const val = Number(cleaned);
+  return Number.isFinite(val) ? val : NaN;
+}
+
 function formatResistance(r) {
-  if (r >= 1e6) return (r / 1e6).toFixed(r % 1e6 === 0 ? 0 : 1).replace(".", ",") + " MΩ";
-  if (r >= 1e3) return (r / 1e3).toFixed(r % 1e3 === 0 ? 0 : 1).replace(".", ",") + " kΩ";
+  if (!Number.isFinite(r)) return "—";
+  if (r >= 1e6) return formatDecimalFr(r / 1e6, 2) + " MΩ";
+  if (r >= 1e3) return formatDecimalFr(r / 1e3, 2) + " kΩ";
+  if (r < 100 && Math.abs(r - Math.round(r)) > 0.005) return formatDecimalFr(r, 2) + " Ω";
   return Math.round(r) + " Ω";
+}
+
+function buildLampDerived(vNom, power, keepPresetRCold = true) {
+  const v = Number(vNom.toFixed(2));
+  const p = Number(power.toFixed(2));
+  const iNom = Number((p / v).toFixed(4));
+  const rHot = Number(((v * v) / p).toFixed(3));
+  const isPreset12 = keepPresetRCold && Math.abs(v - 12) < 1e-6 && Math.abs(p - 1.2) < 1e-6;
+  const rCold = isPreset12 ? 20 : Number((rHot / 5).toFixed(3));
+  return {
+    vNom: v,
+    power: p,
+    iNom,
+    rHot,
+    rCold,
+    label: `Lampe ${formatDecimalFr(v, 2)} V`,
+    sub: `${formatDecimalFr(iNom, 2)} A · ${formatResistance(rHot)}`
+  };
 }
 
 function getSymbolSvg(spec, small = false) {

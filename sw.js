@@ -1,38 +1,38 @@
 "use strict";
 
 /* ==========================================================================
-   STE-Lab — Service Worker hors ligne (GitHub Pages / sous-dossier relatif)
+   PlatineLab — Service Worker hors ligne (GitHub Pages / sous-dossier relatif)
    Stratégie : réseau d'abord, cache en secours.
    Cache versionné : toute nouvelle version purge automatiquement les anciens.
    Jamais enregistré en protocole file://.
    ========================================================================== */
 
-const CACHE_NAME = "ste-lab-v37";
+const CACHE_NAME = "ste-lab-v40";
 
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./logo.svg",
   "./assets/logo.webp",
-  "./css/fonts.css?v=37",
-  "./css/base.css?v=37",
-  "./css/desktop.css?v=37",
-  "./css/mobile.css?v=37",
-  "./js/catalog.js?v=37",
-  "./js/theme.js?v=37",
-  "./js/sfx.js?v=37",
-  "./js/solver.js?v=37",
-  "./js/schematic.js?v=37",
-  "./js/storage.js?v=37",
-  "./js/share.js?v=37",
-  "./js/diagnostics.js?v=37",
-  "./js/labs-data.js?v=37",
-  "./js/labs.js?v=37",
-  "./js/measures.js?v=37",
-  "./js/report.js?v=37",
-  "./js/scope.js?v=37",
-  "./js/guide.js?v=37",
-  "./js/app.js?v=37"
+  "./css/fonts.css?v=40",
+  "./css/base.css?v=40",
+  "./css/desktop.css?v=40",
+  "./css/mobile.css?v=40",
+  "./js/catalog.js?v=40",
+  "./js/theme.js?v=40",
+  "./js/sfx.js?v=40",
+  "./js/solver.js?v=40",
+  "./js/schematic.js?v=40",
+  "./js/storage.js?v=40",
+  "./js/share.js?v=40",
+  "./js/diagnostics.js?v=40",
+  "./js/labs-data.js?v=40",
+  "./js/labs.js?v=40",
+  "./js/measures.js?v=40",
+  "./js/report.js?v=40",
+  "./js/scope.js?v=40",
+  "./js/guide.js?v=40",
+  "./js/app.js?v=40"
 ];
 
 self.addEventListener("install", (event) => {

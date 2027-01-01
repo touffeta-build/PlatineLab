@@ -100,16 +100,34 @@
       return { type: "rheostat", label: "Rés. réglable", sub: `${formatResistance(maxR)} · 2 bornes`, maxR, ratio: clamp(rawSpec.ratio, 0.01, 1, 0.5) };
     }
     if (t === "resistor") {
-      const val = clamp(rawSpec.value, 1, 10000000, 1000);
-      const power = rawSpec.power === 0.5 ? 0.5 : (rawSpec.power === 2 ? 2 : (val >= 22000 ? 0.5 : 2));
+      const val = Number(clamp(rawSpec.value, 1, 10000000, 1000).toFixed(2));
+      const power = rawSpec.power === 0.5 ? 0.5 : (rawSpec.power === 2 ? 2 : (Number.isFinite(rawSpec.power) && rawSpec.power > 0 ? clamp(rawSpec.power, 0.1, 20, 2) : (val >= 22000 ? 0.5 : 2)));
       const pTxt = String(power).replace(".", ",") + " W";
       return { type: "resistor", label: formatResistance(val), sub: pTxt, value: val, power };
     }
     if (t === "lamp") {
-      const is12 = rawSpec.vNom === 12;
-      return is12
-        ? { type: "lamp", label: "Lampe 12 V", sub: "0,1 A · 120 Ω", vNom: 12, iNom: 0.1, rCold: 20, rHot: 120, power: 1.2 }
-        : { type: "lamp", label: "Lampe 6 V", sub: "0,3 A · 20 Ω", vNom: 6, iNom: 0.3, rCold: 4, rHot: 20, power: 1.8 };
+      const hasCustomP = Number.isFinite(rawSpec.power) && rawSpec.power > 0;
+      const vDefault = rawSpec.vNom === 12 ? 12 : 6;
+      const pDefault = Math.abs(vDefault - 12) < 1e-6 ? 1.2 : 1.8;
+      const vNom = clamp(rawSpec.vNom, 1.5, 24, vDefault);
+      const power = hasCustomP ? clamp(rawSpec.power, 0.1, 10, pDefault) : pDefault;
+      if (typeof buildLampDerived === "function") {
+        const d = buildLampDerived(vNom, power, true);
+        return { type: "lamp", label: d.label, sub: d.sub, vNom: d.vNom, iNom: d.iNom, rCold: d.rCold, rHot: d.rHot, power: d.power };
+      }
+      const rHot = Number(((vNom * vNom) / power).toFixed(3));
+      const rCold = (Math.abs(vNom - 12) < 1e-6 && Math.abs(power - 1.2) < 1e-6) ? 20 : Number((rHot / 5).toFixed(3));
+      const iNom = Number((power / vNom).toFixed(4));
+      return {
+        type: "lamp",
+        label: `Lampe ${String(Number(vNom.toFixed(2))).replace(".", ",")} V`,
+        sub: `${String(Number(iNom.toFixed(2))).replace(".", ",")} A · ${formatResistance(rHot)}`,
+        vNom: Number(vNom.toFixed(2)),
+        iNom,
+        rCold,
+        rHot,
+        power: Number(power.toFixed(2))
+      };
     }
     if (t === "inductor") {
       const is10 = Math.abs((rawSpec.value || 0) - 0.01) < 0.02;

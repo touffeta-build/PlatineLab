@@ -26,6 +26,9 @@
   let _eventsBound = false;
   let _ch1Cache = "";
   let _ch2Cache = "";
+  let _lastMetricsTs = 0;
+  let _lastCursorsOn = null;
+  let _lastCurTxt = "";
 
   function fmt(val, dec = 2) {
     if (!Number.isFinite(val)) return "—";
@@ -365,8 +368,12 @@
     }
 
     if (_dom.curReadout) {
-      _dom.curReadout.hidden = false;
-      _dom.curReadout.textContent = parts.join("   |   ");
+      const nextTxt = parts.join("   |   ");
+      if (_dom.curReadout.hidden) _dom.curReadout.hidden = false;
+      if (nextTxt !== _lastCurTxt) {
+        _lastCurTxt = nextTxt;
+        _dom.curReadout.textContent = nextTxt;
+      }
     }
   }
 
@@ -386,17 +393,23 @@
     const pxPerVolt = (h / 5.4) / Math.max(0.1, scope.gainVDiv);
     const windowSec = (scope.timeMsDiv / 1000) * DIVS_X;
 
-    // Mise à jour curseur tactile sur canvas
-    const cursorsActive = mode === "yt" && scope.cursors && scope.cursors.mode !== "off";
-    canvas.classList.toggle("has-cursors", !!cursorsActive);
+    // Mise à jour curseur tactile sur canvas (seulement si l'état change)
+    const cursorsActive = !!(mode === "yt" && scope.cursors && scope.cursors.mode !== "off");
+    if (cursorsActive !== _lastCursorsOn) {
+      _lastCursorsOn = cursorsActive;
+      canvas.classList.toggle("has-cursors", cursorsActive);
+    }
 
-    // Mesures calculées sur l'historique complet récent (jusqu'à 500 ms) pour ne jamais dépendre de timeMsDiv
     const fullT = scope.tBuf || [];
     const full1 = scope.ch1Buf || [];
     const full2 = scope.ch2Buf || [];
-    const m1 = computeMetrics(full1, fullT);
-    const m2 = computeMetrics(full2, fullT);
-    updateMeasureUi(m1, m2);
+
+    // Mesures numériques cadencées à ~10 Hz (tracé courbe maintenu à 60 FPS)
+    const nowMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+    if (nowMs - _lastMetricsTs >= 100 || !_lastMetricsTs) {
+      _lastMetricsTs = nowMs;
+      updateMeasureUi(computeMetrics(full1, fullT), computeMetrics(full2, fullT));
+    }
 
     const pal = getScopePalette();
     const slice = extractWindowSlice(scope, windowSec);
